@@ -1,0 +1,2 @@
+Pb avec open -> existe deja en C
+Quel langage utilisé ? C++ est plus arrangeant 
