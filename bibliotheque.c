@@ -1,4 +1,5 @@
 #include <fcntl.h>
+
 #include "driver.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +14,7 @@
  * @return : File descriptor of the category chosen,
  *          -1 if there is an error or if subscribers try to open the file more than 4 times
  */
+
 int open_biblio(char* p_categorie, int p_options, int p_mode){
     // Retrieve the file descriptor
     int fd=open(p_categorie, p_options, (mode_t) p_mode);
@@ -31,7 +33,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
         else{
             cat.nbReadMessage+=1;
         }
-    return fd;            //return my_canal->cat[i];
+    return fd;
     }
 }
 
@@ -52,11 +54,50 @@ int retrieve_category(char* catName, canal* my_canal, category* cat)
     return -1;
 }
 
+int close_biblio (int p_fd){
+    return close(p_fd);
+}
+
+
+int read_biblio(int p_fd, char* p_buffer, int p_size)
+{
+    if (p_size>=1024)
+    {
+        return -1;
+    }
+
+    return read(p_fd, p_buffer, p_size);
+}
+
+
+int write_biblio(int p_fd, char* p_buffer, int p_size)
+{
+    if (p_size>=1024)
+    {
+        return -1;
+    }
+    return write(p_fd, p_buffer, p_size);
+}
+
+
 int set_message(message* msg, char* content, category* cat)
 {
+    int mess_len=strlen(content);
+    if(mess_len>1024)
+    {
+        return -1;
+    }
+    msg->content = content;
+    msg->cat = cat;
+    msg->length = mess_len;
     return 0;
 }
 
 
-
-
+int set_category(category* cat, char* name)
+{
+    cat->name = name;
+    cat->nbReadMessage = 0;
+    cat->last_message_size = 0;
+    return 0;
+}
