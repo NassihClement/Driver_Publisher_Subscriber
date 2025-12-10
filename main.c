@@ -2,16 +2,15 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <driver.h>
 
 
-
-// PROBLEEEME
-// On veur renvoyer un file descriptor : on a 2 fonctions avec le meme nom
-// Avec fopen pb prcq fopen renvoie un FILE* et pas un int
-
-
-
+canal* my_canal;
 int main()
 {
-
+    // definition of the canal we will use for the 1st version
+    // canal* my_canal;
+    my_canal->directory_path = "./canal_files/";
+    my_canal->nb_categories = 5;
+    my_canal->cat = malloc(my_canal->nb_categories * sizeof(category));
 }
