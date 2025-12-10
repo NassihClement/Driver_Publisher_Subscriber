@@ -19,3 +19,56 @@ struct canal
     category* cat;
     char * directory_path;
 } typedef canal;
+
+/*************************************
+ * FUNCTIONS DECLARATIONS
+ *************************************/
+ 
+
+/**
+ * @param p_categorie : catégorie de la bibliothèque à ouvrir
+ * @param p_options : options d'ouverture
+ * @param p_mode : mode d'ouverture
+ * @return : File descriptor of the category chosen,
+ *          -1 if there is an error or if subscribers try to open the file more than 4 times
+ */
+int open_biblio(char* p_categorie, int p_options, int p_mode);
+
+/**
+ * @param p_fd : file descriptor of the category to close
+ * @return : 0 if the closing is successful, -1 otherwise
+ */
+int close_biblio (int p_fd);
+
+/**
+ * @param p_fd : file descriptor of the category to read
+ * @param p_buffer : buffer to store the read message
+ * @param p_size : size of the buffer
+ * @return : number of bytes read, -1 if there is an error
+ */
+int read_biblio(int p_fd, char* p_buffer, int p_size);
+
+/**
+ * @param p_fd : file descriptor of the category to write
+ * @param p_buffer : buffer containing the message to write
+ * @param p_size : size of the message to write
+ * @return : number of bytes written, -1 if there is an error
+ */
+int write_biblio(int p_fd, char* p_buffer, int p_size);
+
+
+/**
+ * @param msg : pointer to the message structure to set
+ * @param content : content of the message
+ * @param cat : category of the message
+ * @return : 0 set successfully, -1 if the content size exceeds 1024 bytes
+ */
+int set_message(message* msg, char* content, category* cat);
+
+/**
+ * @param cat : pointer to the category structure to set
+ * @param name : name of the category
+ * @return : 0
+ */
+int set_category(category* cat, char* name);
+
