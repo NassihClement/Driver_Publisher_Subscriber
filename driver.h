@@ -25,6 +25,7 @@ struct canal
 struct subscriber
 {
     category* subscribedCat;
+    int nbSubscribedCat;
 }typedef subscriber;
 
 canal* my_canal;

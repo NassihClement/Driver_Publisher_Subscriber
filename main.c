@@ -11,15 +11,30 @@ canal* my_canal;
 int publisher()
 {
     // Publisher code here
-    // Choix de la catégorie aléatoire 
-    
+    // Choix de la catégorie aléatoire
+
     return 0;
 }
 
-int subscriber()
+int subscriber_activity(subscriber* sub)
 {
-    // Subscriber code here
-    // Ici boucle while(1) pour lire en continu les messages
+    //infinite loop as a subscriber needs to constantly check for new messages in it's subscribed category
+    while(1){
+        for(int i=0; i<sub->nbSubscribedCat; i++){
+            // read from each category
+            char buffer[1024];
+            // retrieve file  descriptor of the category
+            int fd= open_biblio(my_canal->cat[i].name, O_RDONLY, O_RDONLY);
+            // read the content of the catgegory file
+            int bytes_read = read_biblio(fd, buffer, sizeof(buffer));
+            // if a message was read, print it
+            if (bytes_read > 0){
+                printf("Subscriber received message from category %s: %s\n", my_canal->cat[i].name, buffer);
+            }
+            //close the file descriptor
+            close_biblio(fd);
+        }
+    }
     return 0;
 }
 
