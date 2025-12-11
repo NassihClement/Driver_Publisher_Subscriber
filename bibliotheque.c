@@ -1,5 +1,4 @@
 #include <fcntl.h>
-
 #include "driver.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -100,4 +99,8 @@ int set_category(category* cat, char* name)
     cat->nbReadMessage = 0;
     cat->last_message_size = 0;
     return 0;
+}
+
+int ioctl (int p_fd, int p_request, int p_options){
+    return -1;
 }

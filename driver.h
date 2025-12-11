@@ -22,6 +22,10 @@ struct canal
     char * directory_path;
 } typedef canal;
 
+struct subscriber
+{
+    category* subscribedCat;
+}typedef subscriber;
 
 canal* my_canal;
 
@@ -77,3 +81,10 @@ int set_message(message* msg, char* content, category* cat);
  */
 int set_category(category* cat, char* name);
 
+/**
+ * @param p_fd : file descriptor of the category
+ * @param p_request : request code
+ * @param p_options : options for the request
+ * @return : -1 in the first version
+ */
+int ioctl (int p_fd, int p_request, int p_options);
