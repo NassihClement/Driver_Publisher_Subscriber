@@ -22,7 +22,7 @@ int publisher_task(void* pub)
     // retrieve category name
     char* category_name = currentPublisher->publishedCat->name;
     // open the category file in write mode
-    int fd = open_biblio(category_name, O_WRONLY | O_CREAT, 0644);
+    int fd = open_biblio(category_name, O_WRONLY, 0666);
     if (fd == -1){
         printf("Error opening category file %s\n", category_name);
         return -1;
