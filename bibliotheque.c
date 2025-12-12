@@ -63,7 +63,12 @@ int catExists(char* catName, canal* my_canal)
 }
 
 int close_biblio (int p_fd){
-    return close(p_fd);
+    int res = close(p_fd);
+    if(res==-1){
+        fprintf(stderr, "Errno = %s\n", strerror(errno));
+        return -1;
+    }
+    return 0;
 }
 
 
@@ -71,7 +76,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
 {
     if (p_size>=1024)
     {
-        errno=EFBIG;
+        errno=EMSGSIZE;
         fprintf(stderr, "Errorno = %s\n", strerror(errno));
         return -1;
     }
@@ -84,11 +89,37 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
 {
     if (p_size>=1024)
     {
-        errno=EFBIG;
-        fprintf(stderr, "Errorno = %s\n", strerror(errno));
+        errno=EMSGSIZE;
+        fprintf(stderr, "Errno = %s\n", strerror(errno));
         return -1;
     }
-    return write(p_fd, p_buffer, p_size);
+
+    int size= strlen(p_buffer);
+    // check if the size of the message to write is equal to the size given in parameter
+    // '\0' is not counted in strlen and p_size
+    if(size!=p_size)
+    {
+        errno=EMSGSIZE;
+        fprintf(stderr, "Errno = %s\n", strerror(errno));
+        return -1;
+    }
+
+    if(p_size<1)
+    {
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s\n", strerror(errno));
+        return -1;
+    }
+
+    // write the message to the file
+    int bytes_written = write(p_fd, p_buffer, p_size);
+    if (bytes_written == -1){
+        fprintf(stderr, "Errno = %s\n", strerror(errno));
+        return -1;
+    }
+
+    return bytes_written;
+
 }
 
 
