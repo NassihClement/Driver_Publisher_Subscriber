@@ -7,7 +7,7 @@
 #include <errno.h>
 
 
-void * publisher_task(void* pub)
+int publisher_task(void* pub)
 {
     // Publisher code here
     // On recois en parametre le publisher
@@ -38,8 +38,6 @@ void * publisher_task(void* pub)
 
     // close the category file
     close_biblio(fd);
-
-    pthread_exit(NULL);
     return 0;
 }
 
@@ -70,10 +68,7 @@ int main()
 {
 
     // Creer les threads pour les publishers et subscribers
-    pthread_t publisher_thread, subscriber_thread;
     // Initialisation du canal global
-    pthread_create(&publisher_thread ,NULL,publisher_task, NULL);
-
 
     // attributes of the canal
     my_canal = malloc(sizeof(canal));
@@ -83,7 +78,6 @@ int main()
 
     free(my_canal->cat);
     free(my_canal);
-    pthread_exit(NULL);
 
     //creation of the categories
     set_category(&my_canal->cat[0], "sports");
