@@ -1,34 +1,41 @@
-struct category
+#ifndef DRIVER_H
+#define DRIVER_H
+
+typedef struct category
 {
     char* name;
     int nbReadMessage;
     int last_message_size;
-} typedef category;
+} category;
 
 
-struct message
+typedef struct message
 {
     char* content;
     category* cat;
     int length;
-} typedef message;
+}  message;
 
 
-struct canal
+typedef struct canal
 {
     // array of categories
     category* cat;
     int nb_categories;
     char * directory_path;
-} typedef canal;
+}  canal;
 
-struct subscriber
+typedef struct subscriber
 {
     category* subscribedCat;
     int nbSubscribedCat;
-}typedef subscriber;
+} subscriber;
 
-canal* my_canal;
+typedef struct publisher
+{
+    category* publishedCat;
+    message* publishedMsg;
+} publisher;
 
 /*************************************
  * FUNCTIONS DECLARATIONS
@@ -89,3 +96,9 @@ int set_category(category* cat, char* name);
  * @return : -1 in the first version
  */
 int ioctl (int p_fd, int p_request, int p_options);
+
+
+
+int retrieve_category(char* catName, canal* my_canal, category* cat);
+
+#endif
