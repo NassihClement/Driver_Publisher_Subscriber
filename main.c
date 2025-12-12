@@ -4,9 +4,8 @@
 #include <fcntl.h>
 #include <driver.h>
 #include <pthread.h>
+#include <errno.h>
 
- // global definition of the canal we will use for the 1st version
-canal* my_canal;
 
 void * publisher_task(void* pub)
 {
@@ -18,7 +17,7 @@ void * publisher_task(void* pub)
     // On ecrit le message dans la categorie
     // On ferme la categorie
     printf("Publisher task started\n");
-   
+
     publisher* currentPublisher = (publisher*) pub;
     // retrieve category name
     char* category_name = currentPublisher->publishedCat->name;
@@ -44,12 +43,13 @@ void * publisher_task(void* pub)
     return 0;
 }
 
-int subscriber_activity(subscriber* sub)
+int subscriber_activity(void* void_sub)
 {
+    subscriber* sub = (subscriber*) void_sub;
     //infinite loop as a subscriber needs to constantly check for new messages in it's subscribed category
     while(1){
         for(int i=0; i<sub->nbSubscribedCat; i++){
-            // read from each category
+            // buffer that will store the message read
             char buffer[1024];
             // retrieve file  descriptor of the category
             int fd= open_biblio(my_canal->cat[i].name, O_RDONLY, O_RDONLY);
@@ -59,7 +59,7 @@ int subscriber_activity(subscriber* sub)
             if (bytes_read > 0){
                 printf("Subscriber received message from category %s: %s\n", my_canal->cat[i].name, buffer);
             }
-            //close the file descriptor
+            // close the file descriptor
             close_biblio(fd);
         }
     }
@@ -84,6 +84,13 @@ int main()
     free(my_canal->cat);
     free(my_canal);
     pthread_exit(NULL);
+
+    //creation of the categories
+    set_category(&my_canal->cat[0], "sports");
+    set_category(&my_canal->cat[1], "news");
+    set_category(&my_canal->cat[2], "technology");
+    set_category(&my_canal->cat[3], "entertainment");
+    set_category(&my_canal->cat[4], "health");
 
     return 0;
 }

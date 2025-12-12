@@ -4,8 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <main.c>
 #include <string.h>
+#include <errno.h>
 
 /**
  * @param p_categorie : catégorie de la bibliothèque à ouvrir
@@ -16,6 +16,9 @@
  */
 
 int open_biblio(char* p_categorie, int p_options, int p_mode){
+    if (p_options!=O_RDONLY && p_options!=O_WRONLY && p_options!=O_CREAT){
+        return -1;
+    }
     // Retrieve the file descriptor
     int fd=open(p_categorie, p_options, (mode_t) p_mode);
     // if there is an error during the opening return -1
@@ -37,12 +40,6 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
     }
 }
 
-/**
- * @param catName : name of the category to retrieve
- * @param my_canal : canal where to search the category
- * @param cat : pointer to the category found
- * @return : 1 if the category is found, -1 otherwise
- */
 int retrieve_category(char* catName, canal* my_canal, category* cat)
 {
     for(int i=0; i<my_canal->nb_categories; i++){
@@ -52,6 +49,16 @@ int retrieve_category(char* catName, canal* my_canal, category* cat)
         }
     }
     return -1;
+}
+
+int catExists(char* catName, canal* my_canal)
+{
+    for(int i=0; i<my_canal->nb_categories; i++){
+        if(strcmp(my_canal->cat[i].name, catName)==0){
+            return 1;
+        }
+    }
+    return 0;
 }
 
 int close_biblio (int p_fd){
@@ -79,12 +86,13 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
     return write(p_fd, p_buffer, p_size);
 }
 
-
+// verif cat existe dans func
 int set_message(message* msg, char* content, category* cat)
 {
     int mess_len=strlen(content);
-    if(mess_len>1024)
+    if(mess_len>1024 || cat==NULL || !catExists(cat->name, my_canal))
     {
+        fprintf(stderr, "Errorno = %s\n", strerror(errno));
         return -1;
     }
     msg->content = content;
@@ -99,5 +107,17 @@ int set_category(category* cat, char* name)
     cat->name = name;
     cat->nbReadMessage = 0;
     cat->last_message_size = 0;
+    return 0;
+}
+
+
+int ioctl (int p_fd, int p_request, int p_options){
+    return -1;
+}
+
+
+int set_subscriber(subscriber* sub, category* categories, int nbCat){
+    memcpy(sub->subscribedCat, categories, nbCat * sizeof(category));
+    sub->nbSubscribedCat = nbCat;
     return 0;
 }
