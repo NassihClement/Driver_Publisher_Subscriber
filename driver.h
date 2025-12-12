@@ -127,4 +127,12 @@ int retrieve_category(char* catName, canal* my_canal, category* cat);
  */
 int catExists(char* catName, canal* my_canal);
 
+/**
+ * @param sub : pointer to the subscriber structure to set
+ * @param categories : array of categories to subscribe to
+ * @param nbCat : number of categories to subscribe to
+ * @return : 0 if successful, -1 if a category doesn't exist
+ */
+int set_subscriber(subscriber* sub, category* categories, int nbCat);
+
 #endif
