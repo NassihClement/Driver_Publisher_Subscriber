@@ -7,14 +7,6 @@
 #include <string.h>
 #include <errno.h>
 
-/**
- * @param p_categorie : catégorie de la bibliothèque à ouvrir
- * @param p_options : options d'ouverture
- * @param p_mode : mode d'ouverture
- * @return : File descriptor of the category chosen,
- *          -1 if there is an error or if subscribers try to open the file more than 4 times
- */
-
 int open_biblio(char* p_categorie, int p_options, int p_mode){
     if (p_options!=O_RDONLY && p_options!=O_WRONLY && p_options!=O_CREAT){
         errno=EINVAL;
@@ -66,8 +58,8 @@ int catExists(char* catName, canal* my_canal)
         }
     }
     errno=ENOENT;
-    fprintf(stderr, "Errorno = %s\n", strerror(errno));
-    return 0;
+    fprintf(stderr, "Errno = %s\n", strerror(errno));
+    return -1;
 }
 
 int close_biblio (int p_fd){
@@ -103,9 +95,9 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
 int set_message(message* msg, char* content, category* cat)
 {
     int mess_len=strlen(content);
-    if(mess_len>1024 || cat==NULL || !catExists(cat->name, my_canal))
+    if(mess_len>1024 || cat==NULL || catExists(cat->name, my_canal)==-1)
     {
-        fprintf(stderr, "Errorno = %s\n", strerror(errno));
+        fprintf(stderr, "Errno = %s\n", strerror(errno));
         return -1;
     }
     msg->content = content;
@@ -131,9 +123,9 @@ int ioctl (int p_fd, int p_request, int p_options){
 
 int set_subscriber(subscriber* sub, category* categories, int nbCat){
     for(int i=0; i<nbCat; i++){
-        if(!catExists(categories[i].name, my_canal)){
+        if(catExists(categories[i].name, my_canal)==-1){
             errno=ENOENT;
-            fprintf(stderr, "Errorno = %s\n", strerror(errno));
+            fprintf(stderr, "Errno = %s\n", strerror(errno));
             return -1;
         }
     }

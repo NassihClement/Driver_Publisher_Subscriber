@@ -123,7 +123,7 @@ int retrieve_category(char* catName, canal* my_canal, category* cat);
 /**
  * @param catName : name of the category to check
  * @param my_canal : canal where to search the category
- * @return : 1 if the category exists, 0 otherwise
+ * @return : 1 if the category exists, -1 otherwise
  */
 int catExists(char* catName, canal* my_canal);
 
