@@ -1,36 +1,54 @@
 #ifndef DRIVER_H
 #define DRIVER_H
-struct category
+
+struct category;
+ 
+
+
+// global definition of the canal we will use for the 1st version
+canal* my_canal;
+typedef struct category
+ 
 {
     char* name;
     int nbReadMessage;
     int last_message_size;
-} typedef category;
+} category;
 
 
-struct message
+typedef struct message
 {
     char* content;
     category* cat;
     int length;
-} typedef message;
+}  message;
 
 
-struct canal
+typedef struct canal
 {
     // array of categories
     category* cat;
     int nb_categories;
     char * directory_path;
-} typedef canal;
+}  canal;
 
-struct subscriber
+typedef struct subscriber
 {
     category* subscribedCat;
     int nbSubscribedCat;
-}typedef subscriber;
+} subscriber;
 
+
+typedef struct publisher
+{
+    category* publishedCat;
+    message* publishedMsg;
+} publisher;
+
+ 
  extern canal* my_canal;
+ 
+ 
 
 /*************************************
  * FUNCTIONS DECLARATIONS
@@ -73,7 +91,7 @@ int write_biblio(int p_fd, char* p_buffer, int p_size);
  * @param msg : pointer to the message structure to set
  * @param content : content of the message
  * @param cat : category of the message
- * @return : 0 set successfully, -1 if the content size exceeds 1024 bytes
+ * @return : 0 set successfully, -1 if there is an issue (message too long, category doesn't exist)
  */
 int set_message(message* msg, char* content, category* cat);
 
@@ -91,5 +109,43 @@ int set_category(category* cat, char* name);
  * @return : -1 in the first version
  */
 int ioctl (int p_fd, int p_request, int p_options);
+ 
 int retrieve_category(char* catName, canal* my_canal, category* cat);
-#endif
+ 
+ 
+
+
+/**
+ * @param sub : pointer to the subscriber structure to create
+ * @param subscribedCat : array of categories the subscriber wants to subscribe to
+ * @param nbSubscribedCat : number of categories the subscriber wants to subscribe to
+ * @return : 0
+ */
+int create_subscriber(subscriber* sub, category* subscribedCat, int nbSubscribedCat);
+
+/**
+ * @param catName : name of the category to retrieve
+ * @param my_canal : canal where to search the category
+ * @param cat : pointer to the category found
+ * @return : 1 if the category is found, -1 otherwise
+ */
+int retrieve_category(char* catName, canal* my_canal, category* cat);
+
+
+/**
+ * @param catName : name of the category to check
+ * @param my_canal : canal where to search the category
+ * @return : 1 if the category exists, -1 otherwise
+ */
+int catExists(char* catName, canal* my_canal);
+
+/**
+ * @param sub : pointer to the subscriber structure to set
+ * @param categories : array of categories to subscribe to
+ * @param nbCat : number of categories to subscribe to
+ * @return : 0 if successful, -1 if a category doesn't exist
+ */
+int set_subscriber(subscriber* sub, category* categories, int nbCat);
+
+#endif 
+ 

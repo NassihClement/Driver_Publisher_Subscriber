@@ -1,0 +1,6 @@
+Pb avec open -> existe deja en C
+Quel langage utilisé ? C++ est plus arrangeant
+p_mode dans open ?
+    --> p_mode et p_options ont le même role ?
+Est ce que le canal doit être global ?
+
