@@ -1,3 +1,5 @@
+#ifndef DRIVER_H
+#define DRIVER_H
 struct category
 {
     char* name;
@@ -28,7 +30,7 @@ struct subscriber
     int nbSubscribedCat;
 }typedef subscriber;
 
-canal* my_canal;
+ extern canal* my_canal;
 
 /*************************************
  * FUNCTIONS DECLARATIONS
@@ -89,3 +91,5 @@ int set_category(category* cat, char* name);
  * @return : -1 in the first version
  */
 int ioctl (int p_fd, int p_request, int p_options);
+int retrieve_category(char* catName, canal* my_canal, category* cat);
+#endif
