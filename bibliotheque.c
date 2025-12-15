@@ -112,8 +112,12 @@ int close_biblio (int p_fd){
         return -1;
     }
     else{
-        my_canal->cat[p_fd].currentReaders -= 1;
         // close the file if there is no reader anymore
+        if (my_canal->cat[p_fd].currentReaders==0){
+            my_canal->cat[p_fd].open=0;
+            return 0;
+        }
+        my_canal->cat[p_fd].currentReaders -= 1;
         if (my_canal->cat[p_fd].currentReaders==0){
             my_canal->cat[p_fd].open=0;
         }
