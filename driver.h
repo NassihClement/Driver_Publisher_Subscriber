@@ -1,12 +1,12 @@
 #ifndef DRIVER_H
 #define DRIVER_H
 
-struct category;
+
  
 
 
 // global definition of the canal we will use for the 1st version
-canal* my_canal;
+
 typedef struct category
  
 {
@@ -46,9 +46,10 @@ typedef struct publisher
 } publisher;
 
  
+ 
+ 
  extern canal* my_canal;
- 
- 
+ struct category;
 
 /*************************************
  * FUNCTIONS DECLARATIONS
