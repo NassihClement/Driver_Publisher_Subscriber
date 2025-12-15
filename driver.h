@@ -10,8 +10,13 @@ canal* my_canal;
 typedef struct category
 {
     char* name;
+    // to simulate a file
+    int open;
+    int currentReaders;
+    mode_t permission;
+
     int nbReadMessage;
-    int last_message_size;
+    message msg;
 } category;
 
 
@@ -28,7 +33,6 @@ typedef struct canal
     // array of categories
     category* cat;
     int nb_categories;
-    char * directory_path;
 }  canal;
 
 typedef struct subscriber
@@ -93,9 +97,10 @@ int set_message(message* msg, char* content, category* cat);
 /**
  * @param cat : pointer to the category structure to set
  * @param name : name of the category
+ * @param p_mode : mode of the category
  * @return : 0
  */
-int set_category(category* cat, char* name);
+int set_category(category* cat, char* name, mode_t p_mode);
 
 /**
  * @param p_fd : file descriptor of the category
@@ -126,7 +131,7 @@ int retrieve_category(char* catName, canal* my_canal, category* cat);
 /**
  * @param catName : name of the category to check
  * @param my_canal : canal where to search the category
- * @return : 1 if the category exists, -1 otherwise
+ * @return : index of the category in the canal index, -1 otherwise
  */
 int catExists(char* catName, canal* my_canal);
 
