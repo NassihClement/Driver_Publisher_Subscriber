@@ -1,14 +1,32 @@
 #ifndef DRIVER_H
 #define DRIVER_H
-
-
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <errno.h>
+#include <sys/stat.h>
 //permissions to use when creating a file
-mode_t permission = S_IRUSR | S_IWUSR | S_IROTH;
+extern mode_t permission;
+typedef struct category category;
+typedef struct message message;
+typedef struct canal canal;
+typedef struct subscriber subscriber;
+typedef struct publisher publisher;
 
 // global definition of the canal we will use for the 1st version
 
+typedef struct message
+{
+    char* content;
+    category* cat;
+    int length;
+}  message;
+
+
 typedef struct category
- 
 {
     char* name;
     // to simulate a file
@@ -19,14 +37,6 @@ typedef struct category
     int nbReadMessage;
     message msg;
 } category;
-
-
-typedef struct message
-{
-    char* content;
-    category* cat;
-    int length;
-}  message;
 
 
 typedef struct canal
@@ -50,10 +60,8 @@ typedef struct publisher
 } publisher;
 
  
- 
- 
- extern canal* my_canal;
- struct category;
+extern canal* my_canal;
+
 
 /*************************************
  * FUNCTIONS DECLARATIONS
@@ -117,8 +125,6 @@ int set_category(category* cat, char* name, mode_t p_mode);
 int ioctl (int p_fd, int p_request, int p_options);
  
 int retrieve_category(char* catName, canal* my_canal, category* cat);
- 
- 
 
 
 /**
@@ -153,5 +159,4 @@ int catExists(char* catName, canal* my_canal);
  */
 int set_subscriber(subscriber* sub, category* categories, int nbCat);
 
-#endif 
- 
+#endif

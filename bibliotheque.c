@@ -8,6 +8,9 @@
 #include <string.h>
 #include <errno.h>
 
+
+
+ mode_t permission = S_IRUSR | S_IWUSR | S_IROTH;
 int open_biblio(char* p_categorie, int p_options, int p_mode){
     //checking if the category exists
     int catIndex=catExists(p_categorie,my_canal);

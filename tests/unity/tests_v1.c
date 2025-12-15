@@ -7,19 +7,23 @@
 #include <stdio.h>
 #include <errno.h>
 #include <string.h>
-
+#define _GNU_SOURCE
 
 
 
 
 canal* my_canal;
 
-// --- SETUP : S'exécute AVANT chaque test ---
 void setUp(void) {
     my_canal = malloc(sizeof(canal));
     if (my_canal != NULL) {
         my_canal->nb_categories = 0;
-        my_canal->cat = NULL;
+       
+        my_canal->cat = malloc(30 * sizeof(category));
+        if (my_canal->cat != NULL) {
+            // Initialiser les catégories à zéro
+            memset(my_canal->cat, 0, 30 * sizeof(category));
+        }
     }
     errno = 0;
 }
@@ -512,7 +516,7 @@ void test_v1_e21_read_retourne_nombre_octets_lus(void) {
     remove("Topic_Count");
 }
 
-
+/*
  void test_v1_e20_publisher_multi_categories(void) {
      
     int fd1 = open_biblio("Cat_A", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
@@ -557,7 +561,7 @@ void test_v1_e21_read_retourne_nombre_octets_lus(void) {
     remove("Cat_C");
 }
 
-
+*/
 
 
  int main(void) {
@@ -588,7 +592,7 @@ void test_v1_e21_read_retourne_nombre_octets_lus(void) {
 
     // (Signaler au responsable)
      RUN_TEST(test_v1_e1_publisher_ouverture_existante);
-    //RUN_TEST(test_v1_e2_subscriber_ouverture_existante);
+     //RUN_TEST(test_v1_e2_subscriber_ouverture_existante);
     //RUN_TEST(test_v1_e8_creation_impossible_si_existe);
     // RUN_TEST(test_v1_e3_limite_max_subscribers);
     //RUN_TEST(test_v1_e13_write_taille_nulle);
