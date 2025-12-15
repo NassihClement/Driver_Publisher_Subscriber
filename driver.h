@@ -37,7 +37,6 @@ typedef struct canal
 
 typedef struct subscriber
 {
-    int id;
     category* subscribedCat;
     int nbSubscribedCat;
 } subscriber;
@@ -45,7 +44,6 @@ typedef struct subscriber
 
 typedef struct publisher
 {
-    int id;
     category* publishedCat;
     message* publishedMsg;
 } publisher;
