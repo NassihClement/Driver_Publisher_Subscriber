@@ -28,6 +28,8 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 if (my_canal->cat[catIndex].open==0){
                     my_canal->cat[catIndex].open=1;
                 }
+                my_canal->cat[catIndex].nbReadMessage += 1;
+                my_canal->cat[catIndex].currentReaders += 1;
                 return catIndex;
             }
             else{
@@ -149,7 +151,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : read permission denied for \"Others\"\n", strerrorname_np(errno));
         return -1;
     }
-    
+
     //Is the category opened
     if(cat->open!=1){
         errno=EBADF;
@@ -162,8 +164,8 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : no message to read in this category\n", strerrorname_np(errno));
         return -1;
     }
-    my_canal->cat[p_fd].nbReadMessage += 1;
-    my_canal->cat[p_fd].currentReaders += 1;
+    // my_canal->cat[p_fd].nbReadMessage += 1;
+    // my_canal->cat[p_fd].currentReaders += 1;
     strcpy(p_buffer, my_canal->cat[p_fd].msg.content);
     printf("Reading message: %s\n", p_buffer);
     return strlen(p_buffer);
