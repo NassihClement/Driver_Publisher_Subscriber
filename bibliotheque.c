@@ -143,7 +143,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
     // returns the number of bytes read, the \0 is not included
     category* cat = &my_canal->cat[p_fd];
     if(cat->msg.length==0){
-        errno=ENOENT;return read(p_fd, p_buffer, p_size);
+        errno=ENOENT;
         fprintf(stderr, "Errno = %s : no message to read in this category\n", strerrorname_np(errno));
         return -1;
     }
@@ -159,7 +159,6 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
 {
     // the category where to write the message
     category cat;
-
     if (p_size>=1024)
     {
         errno=EMSGSIZE;
