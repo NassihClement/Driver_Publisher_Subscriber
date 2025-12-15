@@ -16,11 +16,12 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
         return -1;
     }
 
-    category cat;
-    int res = retrieve_category(p_categorie, my_canal, &cat);
+    //category cat;
+    //int res = retrieve_category(p_categorie, my_canal, &cat);
+    int res=catExists(p_categorie,my_canal);
 
     // verifying that the category doesn't already exist before creating it
-    if(res && p_options==O_CREAT){
+    if(res==-1 && p_options==O_CREAT){
         errno=EEXIST;
         fprintf(stderr, "Errno = %s : category already exists\n", strerrorname_np(errno));
         return -1;
@@ -45,6 +46,8 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
         }
         if (p_mode==O_WRONLY){
             // if it is the 5th subscriber or more trying to open this category message
+            category cat;
+            res = retrieve_category(p_categorie, my_canal, &cat);
             if (cat.nbReadMessage>4){
             errno=EUSERS;
             fprintf(stderr, "Errno = %s : Too many subscribers read this category\n", strerrorname_np(errno));
