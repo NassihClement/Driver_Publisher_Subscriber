@@ -31,7 +31,7 @@ typedef struct category
     char* name;
     // to simulate a file
     int open;
-    int currentReaders;
+    int activProcessus;
     mode_t permission;
 
     int nbReadMessage;
@@ -59,7 +59,7 @@ typedef struct publisher
     message* publishedMsg;
 } publisher;
 
- 
+
 extern canal* my_canal;
 
 
@@ -123,7 +123,7 @@ int set_category(category* cat, char* name, mode_t p_mode);
  * @return : -1 in the first version
  */
 int ioctl (int p_fd, int p_request, int p_options);
- 
+
 int retrieve_category(char* catName, canal* my_canal, category* cat);
 
 

@@ -29,7 +29,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                     my_canal->cat[catIndex].open=1;
                 }
                 my_canal->cat[catIndex].nbReadMessage += 1;
-                my_canal->cat[catIndex].currentReaders += 1;
+                my_canal->cat[catIndex].activProcessus += 1;
                 return catIndex;
             }
             else{
@@ -44,6 +44,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 if (my_canal->cat[catIndex].open==0){
                     my_canal->cat[catIndex].open=1;
                 }
+                my_canal->cat[catIndex].activProcessus += 1;
                 return catIndex;
             }
             else{
@@ -59,6 +60,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 catIndex = my_canal->nb_categories;
                 my_canal->nb_categories += 1;
                 my_canal->cat[catIndex].open=1;
+                my_canal->cat[catIndex].activProcessus += 1;
                 return catIndex;
             }
             else{
@@ -102,7 +104,7 @@ int close_biblio (int p_fd){
     if (res==-1)
     {
         errno=EINVAL;
-        fprintf(stderr, "Errno = %s : category doesn't exist\n", strerrorname_np(errno));
+        fprintf(stderr, "Errno = %s : category doesn't exist \n", strerrorname_np(errno));
         return -1;
     }
 
@@ -112,13 +114,9 @@ int close_biblio (int p_fd){
         return -1;
     }
     else{
+        my_canal->cat[p_fd].activProcessus -= 1;
         // close the file if there is no reader anymore
-        if (my_canal->cat[p_fd].currentReaders==0){
-            my_canal->cat[p_fd].open=0;
-            return 0;
-        }
-        my_canal->cat[p_fd].currentReaders -= 1;
-        if (my_canal->cat[p_fd].currentReaders==0){
+        if (my_canal->cat[p_fd].activProcessus==0){
             my_canal->cat[p_fd].open=0;
         }
     }
@@ -271,7 +269,7 @@ int set_category(category* cat, char* name, mode_t p_mode)
     cat->nbReadMessage = 0;
     cat->msg = (message){0};
     cat->open = 0;
-    cat->currentReaders = 0;
+    cat->activProcessus = 0;
     cat->permission=p_mode;
     return 0;
 }
