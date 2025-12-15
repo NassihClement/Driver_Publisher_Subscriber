@@ -147,9 +147,9 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : no message to read in this category\n", strerrorname_np(errno));
         return -1;
     }
-    cat->nbReadMessage += 1;
-    cat->currentReaders += 1;
-    strcpy(p_buffer, cat->msg.content);
+    my_canal->cat[p_fd].nbReadMessage += 1;
+    my_canal->cat[p_fd].currentReaders += 1;
+    strcpy(p_buffer, my_canal->cat[p_fd].msg.content);
     printf("Reading message: %s\n", p_buffer);
     return strlen(p_buffer);
 }
