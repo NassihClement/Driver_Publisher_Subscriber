@@ -126,6 +126,13 @@ int close_biblio (int p_fd){
 
 int read_biblio(int p_fd, char* p_buffer, int p_size)
 {
+    int res= catExists(my_canal->cat[p_fd].name, my_canal);
+    if (res==-1){
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : category doesn't exist \n", strerrorname_np(errno));
+        return -1;
+    }
+
     // verifying that the argument p_size is correct
     int size_msg=strlen(p_buffer);
     if (size_msg!=p_size){
@@ -152,6 +159,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : Too many subscribers read this category\n", strerrorname_np(errno));
         return -1;
     }
+
     // returns the number of bytes read, the \0 is not included
     category* cat = &my_canal->cat[p_fd];
 
@@ -163,7 +171,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
     }
 
     //Is the category opened
-    if(cat->open!=1){
+    if(cat->open==0){
         errno=EBADF;
         fprintf(stderr, "Errno = %s : category is not opened\n", strerrorname_np(errno));
         return -1;
