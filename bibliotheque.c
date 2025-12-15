@@ -16,10 +16,10 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
         return -1;
     }
 
+    //checking if the category exists
     int res=catExists(p_categorie,my_canal);
 
-
-    // verifying that the category doesn't already exist before creating it
+    //Errors if the category already exists or doesn't exist
     if(res==1 && p_options==O_CREAT){
         errno=EEXIST;
         fprintf(stderr, "Errno = %s : category already exists, cannot create it\n", strerrorname_np(errno));
@@ -31,16 +31,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
         return -1;
     }
 
-    // Retrieve the file descriptor
-    int fd=open(p_categorie, p_options, (mode_t) p_mode);
-
-    // if there is an error during the opening return -1
-    if (fd == -1){
-        fprintf(stderr, "Errno = %s : %s \n", strerrorname_np(errno), strerror(errno));
-        return -1;
-    }
-
-    // veryfing that the category exists in the canal
+     // veryfing that the category exists in the canal
     if (p_options==O_RDONLY || p_options==O_RDWR)
     {
         if (p_options==O_WRONLY){
@@ -57,6 +48,15 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 cat.nbReadMessage+=1;
             }
         }
+    }
+
+    // Retrieve the file descriptor
+    int fd=open(p_categorie, p_options, (mode_t) p_mode);
+
+    // if there is an error during the opening return -1
+    if (fd == -1){
+        fprintf(stderr, "Errno = %s : %s \n", strerrorname_np(errno), strerror(errno));
+        return -1;
     }
     return fd;
 }

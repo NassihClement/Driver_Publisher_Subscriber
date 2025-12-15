@@ -2,6 +2,9 @@
 #define DRIVER_H
 
 
+//permissions to use when creating a file
+mode_t permission = S_IRUSR | S_IWUSR | S_IROTH;
+
 // global definition of the canal we will use for the 1st version
 canal* my_canal;
 typedef struct category
