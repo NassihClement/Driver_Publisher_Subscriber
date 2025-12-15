@@ -98,6 +98,14 @@ int catExists(char* catName, canal* my_canal)
 }
 
 int close_biblio (int p_fd){
+    int res = catExists(my_canal->cat[p_fd].name, my_canal);
+    if (res==-1)
+    {
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : category doesn't exist\n", strerrorname_np(errno));
+        return -1;
+    }
+
     if(my_canal->cat[p_fd].open==0){
         errno=EINVAL;
         fprintf(stderr, "Errno = %s : category is already closed\n", strerrorname_np(errno));
