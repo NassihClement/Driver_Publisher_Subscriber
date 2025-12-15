@@ -16,14 +16,18 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
         return -1;
     }
 
-    //category cat;
-    //int res = retrieve_category(p_categorie, my_canal, &cat);
     int res=catExists(p_categorie,my_canal);
 
+
     // verifying that the category doesn't already exist before creating it
-    if(res==-1 && p_options==O_CREAT){
+    if(res==1 && p_options==O_CREAT){
         errno=EEXIST;
-        fprintf(stderr, "Errno = %s : category already exists\n", strerrorname_np(errno));
+        fprintf(stderr, "Errno = %s : category already exists, cannot create it\n", strerrorname_np(errno));
+        return -1;
+    }
+    else if(res==-1){
+        errno=ENOENT;
+        fprintf(stderr, "Errno = %s : category does not exist, cannot read/write it\n", strerrorname_np(errno));
         return -1;
     }
 
@@ -37,14 +41,9 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
     }
 
     // veryfing that the category exists in the canal
-    if (p_mode==O_RDONLY || p_mode==O_RDWR)
+    if (p_options==O_RDONLY || p_options==O_RDWR)
     {
-        if (res==-1){
-            errno=ENOENT;
-            fprintf(stderr, "Errno = %s : Impossible to read/write, the category does not exist\n", strerrorname_np(errno));
-            return -1;
-        }
-        if (p_mode==O_WRONLY){
+        if (p_options==O_WRONLY){
             // if it is the 5th subscriber or more trying to open this category message
             category cat;
             res = retrieve_category(p_categorie, my_canal, &cat);
