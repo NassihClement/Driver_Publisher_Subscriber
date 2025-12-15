@@ -173,6 +173,9 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
 
 int write_biblio(int p_fd, char* p_buffer, int p_size)
 {
+    // the category where to write the message
+    category cat;
+
     if (p_size>=1024)
     {
         errno=EMSGSIZE;
@@ -180,16 +183,18 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
         return -1;
     }
 
-    int size= strlen(p_buffer);
     // check if the size of the message to write is equal to the size given in parameter
     // '\0' is not counted in strlen and p_size
+    int size= strlen(p_buffer);
+
     if(size!=p_size)
     {
         errno=EMSGSIZE;
         fprintf(stderr, "Errno = %s : message size does not match p_size\n", strerrorname_np(errno));
         return -1;
     }
-
+    
+    // check if the size is positive
     if(p_size<1)
     {
         errno=EINVAL;
@@ -198,11 +203,20 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
     }
 
     // write the message to the file
-    int bytes_written = write(p_fd, p_buffer, p_size);
-    if (bytes_written == -1){
-        fprintf(stderr, "Errno = %s : %s\n", strerrorname_np(errno), strerror(errno));
+    retrieve_category(p_buffer, my_canal, &cat);
+
+    //Is the category opened 
+    if(cat.open!=1){
+        errno=EBADF;
+        fprintf(stderr, "Errno = %s : category is not opened\n", strerrorname_np(errno));
         return -1;
     }
+    
+    //TODO : Is writing allowed     
+    cat.msg.content = p_buffer;
+    cat.msg.length = p_size;
+    
+    int bytes_written = strlen(cat.msg.content);
 
     return bytes_written;
 
