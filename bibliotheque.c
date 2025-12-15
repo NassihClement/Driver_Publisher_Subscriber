@@ -28,9 +28,6 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 if (cat->open==0){
                     cat->open=1;
                 }
-
-                cat->nbReadMessage += 1;
-                cat->currentReaders += 1;
                 return catIndex;
             }
             else{
@@ -74,41 +71,6 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
             fprintf(stderr, "Errno = %s : p_options invalid\n", strerrorname_np(errno));
             return -1;
     }
-    //Errors if the category already exists or doesn't exist
-    if(catIndex==-1){
-        errno=ENOENT;
-        fprintf(stderr, "Errno = %s : category does not exist, cannot read/write it\n", strerrorname_np(errno));
-        return -1;
-    }
-
-     // veryfing that the category exists in the canal
-    if (p_options==O_RDONLY || p_options==O_RDWR)
-    {
-        if (p_options==O_WRONLY){
-            // if it is the 5th subscriber or more trying to open this category message
-            category cat;
-            catIndex = retrieve_category(p_categorie, my_canal, &cat);
-            if (cat.nbReadMessage>4){
-            errno=EUSERS;
-            fprintf(stderr, "Errno = %s : Too many subscribers read this category\n", strerrorname_np(errno));
-            return -1;
-            }
-            // increment the number of time this message was read
-            else{
-                cat.nbReadMessage+=1;
-            }
-        }
-    }
-
-    // Retrieve the file descriptor
-    int fd=open(p_categorie, p_options, (mode_t) p_mode);
-
-    // if there is an error during the opening return -1
-    if (fd == -1){
-        fprintf(stderr, "Errno = %s : %s \n", strerrorname_np(errno), strerror(errno));
-        return -1;
-    }
-    return fd;
 }
 
 int retrieve_category(char* catName, canal* my_canal, category* cat)
@@ -135,10 +97,18 @@ int catExists(char* catName, canal* my_canal)
 }
 
 int close_biblio (int p_fd){
-    int res = close(p_fd);
-    if(res==-1){
-        fprintf(stderr, "Errno = %s : %s\n", strerrorname_np(errno), strerror(errno));
+    category* cat = &my_canal->cat[p_fd];
+    if(cat->open==0){
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : category is already closed\n", strerrorname_np(errno));
         return -1;
+    }
+    else{
+        cat->currentReaders -= 1;
+        // close the file if there is no reader anymore
+        if (cat->currentReaders==0){
+            cat->open=0;
+        }
     }
     return 0;
 }
@@ -167,7 +137,17 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         return -1;
     }
     // returns the number of bytes read, the \0 is not included
-    return read(p_fd, p_buffer, p_size);
+    category* cat = &my_canal->cat[p_fd];
+    if(cat->msg.length==0){
+        errno=ENOENT;return read(p_fd, p_buffer, p_size);
+        fprintf(stderr, "Errno = %s : no message to read in this category\n", strerrorname_np(errno));
+        return -1;
+    }
+    cat->nbReadMessage += 1;
+    cat->currentReaders += 1;
+    strcpy(p_buffer, cat->msg.content);
+    printf("Reading message: %s\n", p_buffer);
+    return strlen(p_buffer);
 }
 
 
