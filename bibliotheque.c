@@ -54,6 +54,14 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
             }
             break;
         case O_CREAT:
+
+            //p_mode must allow at least reading and writing for the user
+            if ((p_mode & S_IRUSR)==0 || (p_mode & S_IWUSR)==0){
+                errno=EINVAL;
+                fprintf(stderr, "Errno = %s : p_mode must allow at least reading and writing for the user\n", strerrorname_np(errno));
+                return -1;
+            }
+
             // category mustn't exist to be created
             if (catIndex<0){
                 set_category(&my_canal->cat[my_canal->nb_categories], p_categorie, (mode_t) p_mode);
