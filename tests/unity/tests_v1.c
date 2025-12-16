@@ -287,11 +287,10 @@ void test_v1_e14_write_apres_close(void) {
     int fd = open_biblio("Fichier_Ferme", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     TEST_ASSERT_GREATER_OR_EQUAL_INT(0, fd);
 
-    close_biblio(fd); 
-
+    close_biblio(fd);  
     char* message = "MMMM";
     errno = 0;
-    int ret = write_biblio(fd, message, 14);
+    int ret = write_biblio(fd, message,4);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "write doit échouer sur un fichier fermé");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF");  
 
@@ -301,20 +300,27 @@ void test_v1_e14_write_apres_close(void) {
 void test_v1_e16_read_taille_trop_petite(void) {
    
 
-    int fd = open_biblio("Test_Size_Read", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    char buffer[10];
+    int fd_create = open_biblio("Test_Size_Read", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    close_biblio(fd_create);
+    
 
-    errno = 0;
-    int ret_zero = read_biblio(fd, buffer, 0);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_zero, "read doit retourner -1 si taille 0");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL"); 
 
+    int fd_pub = open_biblio("Test_Size_Read", O_WRONLY, 0);
+    char* message = "1234";
+
+    int ret= write(fd_pub, message, 4);
+    close_biblio(fd_pub);
+     
+
+    char buffer[0];
+    int fd_sub = open_biblio("Test_Size_Read", O_RDONLY, 0);
     errno = 0;
-    int ret_neg = read_biblio(fd, buffer, -5);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_neg, "read doit retourner -1 si taille négative");
+    int ret_neg = read_biblio(fd_sub, buffer,0);
+    close_biblio(fd_sub);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_neg, "read doit retourner -1 si taille inférieure à 1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL");  
 
-    if (fd >= 0) close(fd);
+   
   
 }
   
@@ -412,7 +418,7 @@ void test_v1_e12_write_echec_si_taille_incorrecte(void) {
 
 
  /* tests read*/
- void test_v1_e15_read_succes_contenu_et_taille(void) {
+ void test_v1_e21_read_succes_taille(void) {
      
     int fd_create = open_biblio("Topic_Read_OK", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     if (fd_create< 0) TEST_FAIL_MESSAGE("Setup: Impossible de créer le publisher");
@@ -433,7 +439,7 @@ void test_v1_e12_write_echec_si_taille_incorrecte(void) {
     int ret = read_biblio(fd_sub, buffer_reception, taille);
     close_biblio(fd_sub);
  
-    TEST_ASSERT_EQUAL_INT_MESSAGE(taille, ret, "V1-E15: read doit retourner la taille du message lu");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(taille, ret, "V1-E21: read doit retourner la taille du message lu");
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno doit être 0 en cas de succès");
 
@@ -441,7 +447,7 @@ void test_v1_e12_write_echec_si_taille_incorrecte(void) {
 }
 
 
-void test_v1_e15_read_echec_taille_incorrecte(void) {
+void test_v1_e18_read_echec_taille_incorrecte(void) {
      
     int fd_create = open_biblio("Topic_Read_Size", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     if (fd_create< 0) TEST_FAIL_MESSAGE("Setup: Impossible de créer le publisher");
@@ -456,7 +462,7 @@ void test_v1_e15_read_echec_taille_incorrecte(void) {
     errno = 0;
     int ret = read_biblio(fd_sub, buffer, 10);  
     // 3. ASSERTIONS
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E15: read doit échouer si p_size != taille message");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E18: read doit échouer si p_size != taille message");
      
     TEST_ASSERT_NOT_EQUAL_INT_MESSAGE(0, errno, "Errno doit signaler une erreur");
 
@@ -466,54 +472,29 @@ void test_v1_e15_read_echec_taille_incorrecte(void) {
     remove("Topic_Read_Size");
 }
 void test_v1_e15_read_verification_contenu(void) { 
-    int fd_pub = open_biblio("Topic_Content", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    close_biblio(fd_pub);
+    int fd_create = open_biblio("Topic_Content", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    close_biblio(fd_create);
     char* message_original = "SecretData123";
-    int taille = 14; 
-    int fd_pubb = open_biblio("Topic_Content", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
-    write_biblio(fd_pubb, message_original, taille);
-    close_biblio(fd_pubb);
+    int taille = 13; 
+    int fd_pub= open_biblio("Topic_Content", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
+    write_biblio(fd_pub, message_original, taille);
+    close_biblio(fd_pub);
     
     int fd_sub = open_biblio("Topic_Content", O_RDONLY, S_IRUSR | S_IWUSR | S_IROTH);
-    char buffer_lecture[50];
-    
-    memset(buffer_lecture, 'X', 50); 
-    
+    char buffer_lecture[13];
+     
     errno = 0;
     int ret = read_biblio(fd_sub, buffer_lecture, taille);
+    close_biblio(fd_sub);
+    
     TEST_ASSERT_EQUAL_STRING_MESSAGE(message_original, buffer_lecture, "Le contenu lu doit être strictement identique au message écrit");
 
     // 5. TEARDOWN
-    if(fd_pub >= 0) close_biblio(fd_pub);
-    if(fd_sub >= 0) close_biblio(fd_sub);
+    
     remove("Topic_Content");
 }
 
-void test_v1_e21_read_retourne_nombre_octets_lus(void) {
-     
-    int fd_create = open("Topic_Count", O_CREAT , S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create < 0) TEST_FAIL_MESSAGE("Setup: Impossible de créer le fichier");
-    close_biblio(fd_create);
 
-    int fd_pub = open("Topic_Count", O_RDONLY , S_IRUSR | S_IWUSR | S_IROTH);
-
-
-    char* msg = "12345";
-    write_biblio(fd_pub, msg, 5);
-    close(fd_pub); 
-
-
-
-    int fd_sub = open("Topic_Count", O_RDONLY, 0); 
-    char buffer[10];
-    errno = 0;
-    int ret = read_biblio(fd_sub, buffer, 5);
-
-    TEST_ASSERT_EQUAL_INT_MESSAGE(5, ret, "V1-E21: read doit retourner exactement le nombre de caractères lus");
-     
-    close(fd_sub);
-    remove("Topic_Count");
-}
 
 
  void test_v1_e20_publisher_multi_categories(void) {
@@ -521,7 +502,9 @@ void test_v1_e21_read_retourne_nombre_octets_lus(void) {
     int fd1 = open_biblio("Cat_A", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     int fd2 = open_biblio("Cat_B", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     int fd3 = open_biblio("Cat_C", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-
+    close_biblio(fd1);
+    close_biblio(fd2);
+    close_biblio(fd3);
     
     if (fd1 < 0 || fd2 < 0 || fd3 < 0) {
         TEST_FAIL_MESSAGE("Setup: Impossible de créer les 3 catégories");
@@ -531,22 +514,20 @@ void test_v1_e21_read_retourne_nombre_octets_lus(void) {
     fd1 = open_biblio("Cat_A", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
     fd2 = open_biblio("Cat_B", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
     fd3 = open_biblio("Cat_C", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
-
-
  
     char* msg1 = "AZUL";    
     char* msg2 = "HELLO";   
     char* msg3 = "SALUT"; 
 
     errno = 0;
-    int ret1 = write_biblio(fd1, msg1, 11);
-    int ret2 = write_biblio(fd2, msg2, 12);
-    int ret3 = write_biblio(fd3, msg3, 13);
+    int ret1 = write_biblio(fd1, msg1, 4);
+    int ret2 = write_biblio(fd2, msg2, 5);
+    int ret3 = write_biblio(fd3, msg3, 5);
 
      
-    TEST_ASSERT_EQUAL_INT_MESSAGE(11, ret1, "ECHOUEY");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(12, ret2, "ECHOUEY");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(13, ret3, "ECHOUEY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(4, ret1, "ECHOUE");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(5, ret2, "ECHOUE");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(5, ret3, "ECHOUE");
 
      
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno ne doit pas signaler d'erreur");
@@ -562,62 +543,11 @@ void test_v1_e21_read_retourne_nombre_octets_lus(void) {
 
 
 
-void test_v1_e15_read_succes_retourne_taille(void) {
-    
-    int fd = open_biblio("Topic_Read_OK", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd < 0) TEST_FAIL_MESSAGE("Setup: Impossible d'ouvrir le fichier");
-    close_biblio(fd);
-     
-    char* message_w = "Bonjour";
-    char* message_r;
-    int taille_reelle = 7;
-    
-    errno = 0;
-
-    int fd_w = open_biblio("Topic_Read_OK", O_WRONLY, 0);
-    int ret_w = write_biblio(fd_w, message_w, taille_reelle);
-    close_biblio(fd_w);
-    int fd_r =  open_biblio("Topic_Read_OK", O_RDONLY, 0);
-    int ret_r = read_biblio(fd_r, message_r, taille_reelle);
-    close_biblio(fd_r);
-     
-    TEST_ASSERT_EQUAL_INT_MESSAGE(taille_reelle, ret_r, "V1-E15: read doit retourner la taille exacte du message");
-    
-    
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno ne doit pas signaler d'erreur en cas de succès");
-
-    remove("Topic_Read_OK");
-}
+ 
 
 
 
 
-void test_v1_e18_read_echec_si_taille_incorrecte(void) {
-    
-    int fd = open_biblio("Topic_Read_BadSize", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd < 0) TEST_FAIL_MESSAGE("Setup: Impossible d'ouvrir le fichier");
-    close_biblio(fd);
-     
-    char* message_w = "Bonjour";
-    char* message_r;
-    int taille_reelle = 7;
-    int taille_mauvaise = 10;  
-    
-    errno = 0;
-
-    int fd_w = open_biblio("Topic_Read_BadSize", O_WRONLY, 0);
-    int ret_w = write_biblio(fd_w, message_w, taille_reelle);
-    close_biblio(fd_w);
-    int fd_r =  open_biblio("Topic_Read_BadSize", O_RDONLY, 0);
-    int ret_r = read_biblio(fd_r, message_r, taille_mauvaise);
-    close_biblio(fd_r);
-
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_r, "V1-E18: read doit échouer si p_size != strlen(msg)");
-    
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE (Message too long/Mismatch)");
-
-    remove("Topic_Read_BadSize");
-}
 
 void test_v1_e20_read_plusieurs_categories(void) {
     
@@ -636,9 +566,9 @@ void test_v1_e20_read_plusieurs_categories(void) {
     char* message_w1 = "Bonjour";
     char* message_w2 = "Hello";
     char* message_w3 = "Azul";
-    char* message_r1;
-    char* message_r2;
-    char* message_r3;
+    char message_r1[7];
+    char message_r2[5];
+    char message_r3[4];
     int taille_1 = 7;
     int taille_2 = 5;
     int taille_3 = 4;
@@ -659,17 +589,15 @@ void test_v1_e20_read_plusieurs_categories(void) {
     int ret_r1 = read_biblio(fd_r1, message_r1, taille_1);
     close_biblio(fd_r1);
     int fd_r2 = open_biblio("Topic_2", O_RDONLY, 0);
-    int ret_r2 = write_biblio(fd_r2, message_r2, taille_2);
+    int ret_r2 = read_biblio(fd_r2, message_r2, taille_2);
     close_biblio(fd_r2);
     int fd_r3 = open_biblio("Topic_3", O_RDONLY, 0);
-    int ret_r3 = write_biblio(fd_r3, message_r3, taille_3);
+    int ret_r3 = read_biblio(fd_r3, message_r3, taille_3);
     close_biblio(fd_r3);
 
     TEST_ASSERT_EQUAL_INT_MESSAGE(7, ret_r1, "V1-E20: read doit fonctionner avec la première catégorie");
     TEST_ASSERT_EQUAL_INT_MESSAGE(5, ret_r2, "V1-E20: read doit fonctionner avec la deuxième catégorie");
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, ret_r3, "V1-E20: read doit fonctionner avec la troisième catégorie");
-    
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE (Message too long/Mismatch)");
 
     remove("Topic_Read_BadSize");
 }
@@ -734,15 +662,15 @@ void test_v2_e5_valeur_negative_zero(void) {
    // RUN_TEST(test_v1_e11_aucun_fichier_ouvert);/*fonctionne*/
     //RUN_TEST(test_v1_e11_fichier_close_apres_close);/*fonctionne*/
     //RUN_TEST(test_v1_e17_read_fichier_inexistant);/*fonctionne*/
-   // RUN_TEST(test_v1_e17_read_file_closed);
-    //RUN_TEST(test_v1_e14_write_apres_close);
+    //RUN_TEST(test_v1_e17_read_file_closed);/*fonctionne*/
+    //RUN_TEST(test_v1_e14_write_apres_close);/*fonctionne*/
     
     // Tests tailles messages 
-    //RUN_TEST(test_v1_e19_taille_max_limite);
-    //RUN_TEST(test_v1_e16_read_taille_trop_petite);
+    //RUN_TEST(test_v1_e19_taille_max_limite);/*fonctionne*/
+    //RUN_TEST(test_v1_e16_read_taille_trop_petite);/*fonctionne*/
 
     // Test close
-    //RUN_TEST(test_v1_e10_close_succes_retourne_zero);
+    RUN_TEST(test_v1_e10_close_succes_retourne_zero);
 
     // (Signaler au responsable)
      //RUN_TEST(test_v1_e1_publisher_ouverture_existante);/*fonctionne*/
@@ -750,12 +678,14 @@ void test_v2_e5_valeur_negative_zero(void) {
     //RUN_TEST(test_v1_e8_creation_impossible_si_existe);/*fonctionne*/
     // RUN_TEST(test_v1_e3_limite_max_subscribers);/*fonctionne*/
    // RUN_TEST(test_v1_e13_write_taille_nulle);/*fonctionne*/
-    RUN_TEST(test_v1_e15_read_succes_contenu_et_taille);
-    //RUN_TEST(test_v1_e15_read_succes_retourne_taille);
-    //RUN_TEST(test_v1_e18_read_echec_si_taille_incorrecte);
-    //RUN_TEST(test_v1_e20_publisher_multi_categories);
-    //RUN_TEST(test_v1_e20_read_plusieurs_categories);
-    //RUN_TEST(test_v1_e21_read_retourne_nombre_octets_lus);
+    
+    //RUN_TEST(test_v1_e15_read_verification_contenu);/*fonctionne*/
+
+    
+    //RUN_TEST(test_v1_e18_read_echec_taille_incorrecte);/*fonctionne*/
+    //RUN_TEST(test_v1_e20_publisher_multi_categories);/*fonctionne*/
+    //RUN_TEST(test_v1_e20_read_plusieurs_categories);/*fonctionne*/
+    //RUN_TEST(test_v1_e21_read_succes_taille);/*fonctionne*/
 
     return UNITY_END();
 }

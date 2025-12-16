@@ -126,21 +126,6 @@ int close_biblio (int p_fd){
 
 int read_biblio(int p_fd, char* p_buffer, int p_size)
 {
-    int res= catExists(my_canal->cat[p_fd].name, my_canal);
-    if (res==-1){
-        errno=EINVAL;
-        fprintf(stderr, "Errno = %s : category doesn't exist \n", strerrorname_np(errno));
-        return -1;
-    }
-
-    // verifying that the argument p_size is correct
-    int size_msg=strlen(my_canal->cat[p_fd].msg.content);
-    if (size_msg!=p_size){
-        errno=EINVAL;
-        fprintf(stderr, "Errno = %s : p_size argument does not match the length of p_buffer\n", strerrorname_np(errno));
-        return -1;
-    }
-
     if (p_size>=1024)
     {
         errno=EMSGSIZE;
@@ -153,6 +138,23 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : message size too small\n", strerrorname_np(errno));
         return -1;
     }
+    
+    int res= catExists(my_canal->cat[p_fd].name, my_canal);
+    if (res==-1){
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : category doesn't exist \n", strerrorname_np(errno));
+        return -1;
+    }
+
+    // verifying that the argument p_size is correct
+    int size_msg=strlen(my_canal->cat[p_fd].msg.content);
+    if (size_msg!=p_size){
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : p_size argument does not match the length of the message\n", strerrorname_np(errno));
+        return -1;
+    }
+
+    
     if(my_canal->cat[p_fd].nbReadMessage>=4)
     {
         errno=EUSERS;
