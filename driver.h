@@ -8,6 +8,17 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/stat.h>
+
+//Instrucions for ioctl
+#define PS_MSG_SIZE 1
+#define PS_NPUBLISHER 2
+#define PS_NSUBSCRIBER 3
+
+//global variables
+int global_max_message_size = 1024;
+int global_number_of_publishers = 10;
+int global_number_of_subscribers = 10;
+
 //permissions to use when creating a file
 extern mode_t permission;
 typedef struct category category;

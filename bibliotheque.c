@@ -126,7 +126,7 @@ int close_biblio (int p_fd){
 
 int read_biblio(int p_fd, char* p_buffer, int p_size)
 {
-    if (p_size>=1024)
+    if (p_size>=global_max_message_size)
     {
         errno=EMSGSIZE;
         fprintf(stderr, "Errno = %s : message size too large\n", strerrorname_np(errno));
@@ -197,7 +197,7 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
     // the category where to write the message
     category* cat = &my_canal->cat[p_fd];
 
-    if (p_size>=1024)
+    if (p_size>=global_max_message_size)
     {
         errno=EMSGSIZE;
         fprintf(stderr, "Errno = %s : message size too large\n", strerrorname_np(errno));
@@ -251,7 +251,7 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
 int set_message(message* msg, char* content, category* cat)
 {
     int mess_len=strlen(content);
-    if(mess_len>1024)
+    if(mess_len>global_max_message_size)
     {
         fprintf(stderr, "Errno = %s : message size too large\n", strerrorname_np(errno));
         return -1;
@@ -286,8 +286,40 @@ int set_category(category* cat, char* name, mode_t p_mode)
 
 
 int ioctl(int p_fd, int p_request, int p_options){
-    return -1;
+
+    // V2-E4
+    if(my_canal->cat[p_fd].open==1){
+        errno=EBUSY;
+        fprintf(stderr, "Errno = %s : cannot change parameters while category is opened\n", strerrorname_np(errno));
+        return -1;
+    }
+
+    // V2-E5 
+    if (p_options <= 0) {
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : option value must be positive\n", strerrorname_np(errno));
+        return -1;
+    }
+    
+    // V2-E6, V2-E7, V2-E8, V2-E9
+    switch (p_request)
+    {
+    case PS_MSG_SIZE:
+        global_max_message_size = p_options;
+        return 0;
+    case PS_NPUBLISHER:
+        global_number_of_publishers = p_options;
+        return 0;
+    case PS_NSUBSCRIBER:
+        global_number_of_subscribers = p_options;
+        return 0;
+    default:
+        errno=EINVAL;
+        fprintf(stderr, "Errno = %s : invalid request code\n", strerrorname_np(errno));
+        return -1;
+    }
 }
+
 
 
 int set_subscriber(subscriber* sub, category* categories, int nbCat){
