@@ -416,30 +416,27 @@ void test_v1_e12_write_echec_si_taille_incorrecte(void) {
      
     int fd_create = open_biblio("Topic_Read_OK", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     if (fd_create< 0) TEST_FAIL_MESSAGE("Setup: Impossible de créer le publisher");
-
+    close_biblio(fd_create);
     char* message_envoye = "DataV1";
     int taille = 6; // strlen("DataV1")
 
     int fd_pub = open_biblio("Topic_Read_OK", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
      write_biblio(fd_pub, message_envoye, taille);
-    
+    close_biblio(fd_pub);
     int fd_sub = open_biblio("Topic_Read_OK", O_RDONLY, 0);
     if (fd_sub < 0) TEST_FAIL_MESSAGE("Setup: Impossible de créer le subscriber");
-
+    
      
-    char buffer_reception[50];
-    memset(buffer_reception, 0, 50); 
+    char buffer_reception[6]; 
 
     errno = 0;
     int ret = read_biblio(fd_sub, buffer_reception, taille);
+    close_biblio(fd_sub);
  
     TEST_ASSERT_EQUAL_INT_MESSAGE(taille, ret, "V1-E15: read doit retourner la taille du message lu");
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno doit être 0 en cas de succès");
 
-    
-    if(fd_pub >= 0) close_biblio(fd_pub);
-    if(fd_sub >= 0) close_biblio(fd_sub);
     remove("Topic_Read_OK");
 }
 

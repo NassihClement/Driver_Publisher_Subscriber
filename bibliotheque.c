@@ -134,7 +134,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
     }
 
     // verifying that the argument p_size is correct
-    int size_msg=strlen(p_buffer);
+    int size_msg=strlen(my_canal->cat[p_fd].msg.content);
     if (size_msg!=p_size){
         errno=EINVAL;
         fprintf(stderr, "Errno = %s : p_size argument does not match the length of p_buffer\n", strerrorname_np(errno));
