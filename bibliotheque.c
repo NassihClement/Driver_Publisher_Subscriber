@@ -62,6 +62,13 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 return -1;
             }
 
+            //p_mode must allow at least reading for others
+            if ((p_mode & S_IROTH)==0){
+                errno=EINVAL;
+                fprintf(stderr, "Errno = %s : p_mode must allow at least reading for others\n", strerrorname_np(errno));
+                return -1;
+            }
+
             // category mustn't exist to be created
             if (catIndex<0){
                 set_category(&my_canal->cat[my_canal->nb_categories], p_categorie, (mode_t) p_mode);
