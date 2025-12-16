@@ -52,7 +52,7 @@ void test_v1_e1_publisher_ouverture_existante(void) {
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E1: Le publisher doit réussir à ouvrir une catégorie existante avec O_WRONLY");
 
     if (fd >= 0) close_biblio(fd);
-
+    remove("Topic_Existing");
 
 }
 void test_v1_e2_subscriber_ouverture_existante(void) {
@@ -66,6 +66,7 @@ void test_v1_e2_subscriber_ouverture_existante(void) {
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E1: Le doit réussir à ouvrir une catégorie existante avec O_WRONLY");
 
     if (fd >= 0) close_biblio(fd);
+    remove("Topic_Existing");
 }
 
 
@@ -78,6 +79,8 @@ void test_v1_e5_ouverture_inexistante_subscriber_echoue(void) {
     int fd_sub = open_biblio("Fichier inexistant", O_RDONLY, 0);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_sub, "O_RDONLY sur fichier inexistant doit retourner -1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENOENT, errno, "Errno doit être ENOENT (Fichier non trouvé)"); 
+
+    remove("Fichier_inexistant");
     
 }
 void test_v1_e5_ouverture_publisher_inexistante_echoue(void) {
@@ -87,7 +90,7 @@ void test_v1_e5_ouverture_publisher_inexistante_echoue(void) {
     int fd_sub = open_biblio("Fihier inexistant", O_WRONLY, 0);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_sub, "O_RDONLY sur fichier inexistant doit retourner -1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENOENT, errno, "Errno doit être ENOENT (Fichier non trouvé)");  
-
+    remove("Fichier_inexistant");
     
 }
 
@@ -120,6 +123,9 @@ void test_v1_e3_limite_max_subscribers(void) {
     if(s3 >= 0) close_biblio(s3);
     if(s4 >= 0) close_biblio(s4);
     if(s5 >= 0) close_biblio(s5); 
+
+
+    remove("Topic_Limit");
 }
 
 
@@ -138,7 +144,7 @@ void test_v1_e6_options_invalides_rejet(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL"); // Ajout errno
 
     if(fd >= 0) close_biblio(fd);
-   
+    remove("Test_Opt_Inv");
 }
 
 void test_v1_e7_publisher_creation_et_retour_descripteur(void) {
@@ -179,7 +185,7 @@ void test_v1_e8_creation_impossible_si_existe(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(EEXIST, errno, "Errno doit être EEXIST"); // Ajout errno
     
     if (fd >= 0) close_biblio(fd); 
-    
+    remove("Deja_La");
 }
 
  
@@ -603,6 +609,45 @@ void test_v1_e20_read_plusieurs_categories(void) {
 }
 
 
+
+
+void test_v1_e4_lecture_seulement(void)  {
+errno=0;
+int fd_create = open_biblio("Topic_interdit", O_CREAT, S_IRUSR | S_IROTH);
+    if (fd_create < 0) TEST_FAIL_MESSAGE("Setup: Impossible d'ouvrir le fichier");
+close_biblio(fd_create);
+
+TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_create, "V1-E4: open impossible avec seulement des droits en lecture");
+TEST_ASSERT_EQUAL_INT_MESSAGE(EACCES, errno, "Errno ");
+
+}
+
+void test_v1_e4_ecriture_seulement(void)  {
+errno=0;
+int fd_create = open_biblio("Topic_interdit", O_CREAT, S_IWUSR | S_IWOTH);
+    if (fd_create < 0) TEST_FAIL_MESSAGE("Setup: Impossible d'ouvrir le fichier");
+close_biblio(fd_create);
+
+TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_create, "V1-E4: open impossible avec seulement des droits en écriture");
+TEST_ASSERT_EQUAL_INT_MESSAGE(EACCES, errno, "Errno ");
+
+}
+
+void test_v1_e4_aucun_droit(void)  {
+errno=0;
+int fd_create = open_biblio("Topic_interdit", O_CREAT, 0000);
+    if (fd_create < 0) TEST_FAIL_MESSAGE("Setup: Impossible d'ouvrir le fichier");
+close_biblio(fd_create);
+
+TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_create, "V1-E4: open impossible avec aucun droit");
+TEST_ASSERT_EQUAL_INT_MESSAGE(EACCES, errno, "Errno ");
+
+}
+
+
+
+ 
+
 /*
 void test_v2_e4_apres_ouverture_wronly(void) {
     int fd_create = open_biblio("Topic_Opened", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
@@ -670,7 +715,7 @@ void test_v2_e5_valeur_negative_zero(void) {
     //RUN_TEST(test_v1_e16_read_taille_trop_petite);/*fonctionne*/
 
     // Test close
-    RUN_TEST(test_v1_e10_close_succes_retourne_zero);
+    //RUN_TEST(test_v1_e10_close_succes_retourne_zero);/*fonctionne*/
 
     // (Signaler au responsable)
      //RUN_TEST(test_v1_e1_publisher_ouverture_existante);/*fonctionne*/
@@ -686,6 +731,9 @@ void test_v2_e5_valeur_negative_zero(void) {
     //RUN_TEST(test_v1_e20_publisher_multi_categories);/*fonctionne*/
     //RUN_TEST(test_v1_e20_read_plusieurs_categories);/*fonctionne*/
     //RUN_TEST(test_v1_e21_read_succes_taille);/*fonctionne*/
+    RUN_TEST(test_v1_e4_aucun_droit);
+    //RUN_TEST(test_v1_e4_ecriture_seulement);
+    //RUN_TEST(test_v1_e4_lecture_seulement);
 
     return UNITY_END();
 }
