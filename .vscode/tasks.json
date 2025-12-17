@@ -7,7 +7,7 @@
             "command": "/usr/bin/gcc",
             "args": [
                 "-fdiagnostics-color=always",
-                "-g", 
+                "-g",
                 "${workspaceFolder}/tests/unity/tests_v1.c",
                 "${workspaceFolder}/tests/unity/unity.c",
                 "${workspaceFolder}/bibliotheque.c",
