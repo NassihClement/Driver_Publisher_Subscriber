@@ -443,13 +443,13 @@ void test_v1_e18_read_echec_taille_incorrecte(void) {
     int fd_create = open_biblio("Topic_Read_Size", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     if (fd_create< 0) TEST_FAIL_MESSAGE("Setup: Impossible de créer le publisher");
 
-    int fd_pub=open_biblio("Topic_Read_Size", O_WRONLY, S_IRUSR | S_IWUSR | S_IROTH);
+    int fd_pub=open_biblio("Topic_Read_Size", O_WRONLY, 0);
     write_biblio(fd_pub, "Test", 4);
     
     int fd_sub = open_biblio("Topic_Read_Size", O_RDONLY, 0);
     
     
-    char buffer[20];
+    char buffer[10];
     errno = 0;
     int ret = read_biblio(fd_sub, buffer, 10);  
 
@@ -463,23 +463,55 @@ void test_v1_e18_read_echec_taille_incorrecte(void) {
 }
 
 
-void test_v1_e19_taille_max_limite(void) {
+void test_v1_e19_taille_max_limite_write(void) {
     
-    int fd = open("Test_Taille_Max", O_CREAT , S_IRUSR | S_IWUSR | S_IROTH);
-    char buffer[10];  
-    
+    int fd_create = open("Test_Taille_write", O_CREAT , S_IRUSR | S_IWUSR | S_IROTH);
+    close_biblio(fd_create);
+
+
+    int fd_pub=open_biblio("Test_Taille_write", O_WRONLY ,0);
     errno = 0;
-    int ret_write = write_biblio(fd, buffer, 1024);
+    char buffer[10];  
+    int ret_write = write_biblio(fd_pub, buffer, 1024);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_write, "write doit refuser 1024 octets");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE");  
-
-    errno = 0;
-    int ret_read = read_biblio(fd, buffer, 1024);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_read, "read doit refuser 1024 octets");
-     
-    if (fd >= 0) close_biblio(fd);
-    remove("Test_Taille_Max");
+    if (fd_pub >= 0) close_biblio(fd_pub);
+    remove("Test_Taille_write");
 }
+
+ 
+
+void test_v1_e19_read_taille_max_limite_read(void) {
+    
+    int fd_create = open_biblio("Test_Read_Max", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    close_biblio(fd_create);
+
+    
+    int fd_sub = open_biblio("Test_Read_Max", O_RDONLY, 0);
+    
+
+    char buffer[10]; 
+
+    
+    errno = 0;
+    int ret_read = read_biblio(fd_sub, buffer, 1024);
+
+   
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_read, "read doit refuser p_size >= 1024");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE pour read");
+
+    
+    if (fd_sub >= 0) close_biblio(fd_sub);
+    remove("Test_Read_Max");
+}
+
+
+
+
+
+
+
+
 
  void test_v1_e20_publisher_multi_categories(void) {
      
@@ -516,7 +548,7 @@ void test_v1_e19_taille_max_limite(void) {
      
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno ne doit pas signaler d'erreur");
 
-    // 4. TEARDOWN
+     
     close_biblio(fd1);
     close_biblio(fd2);
     close_biblio(fd3);
@@ -684,12 +716,13 @@ void test_v2_e5_valeur_negative_zero(void) {
     RUN_TEST(test_v1_e14_write_apres_close);/*fonctionne*/
     RUN_TEST(test_v1_e15_read_verification_contenu);/*fonctionne*/
     RUN_TEST(test_v1_e16_read_taille_trop_petite);/*fonctionne*/
-    printf("test");
+    
     RUN_TEST(test_v1_e17_read_fichier_inexistant);/*fonctionne*/
     RUN_TEST(test_v1_e17_read_file_closed);/*fonctionne*/
    
     RUN_TEST(test_v1_e18_read_echec_taille_incorrecte);/*fonctionne*/
-    RUN_TEST(test_v1_e19_taille_max_limite);/*fonctionne*/
+    RUN_TEST(test_v1_e19_taille_max_limite_write);/*fonctionne*/
+    RUN_TEST(test_v1_e19_read_taille_max_limite_read);/*fonctionne*/
     RUN_TEST(test_v1_e20_publisher_multi_categories);/*fonctionne*/
     RUN_TEST(test_v1_e20_read_plusieurs_categories);/*fonctionne*/     
     RUN_TEST(test_v1_e21_read_succes_taille);/*fonctionne*/
