@@ -305,7 +305,7 @@ int ioctl(int p_fd, int p_request, int p_options){
     switch (p_request)
     {
     case PS_MSG_SIZE:
-        global_max_message_size = p_options;
+        global_max_message_size = p_options+1;
         return 0;
     case PS_NPUBLISHER:
         global_number_of_publishers = p_options;
