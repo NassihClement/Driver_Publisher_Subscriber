@@ -709,18 +709,18 @@ void test_v2_e6_ioctl_invalid_request(void) {
   
     close_biblio(fd);
  
-    int ret_ioctl = ioctl(fd, PS_MSG_SIZE, 5);    
+    int ret_ioctl = ioctl(fd, PS_MSG_SIZE, 8);    
      
      
     int fd_pub = open_biblio("Topic_V2_E7_Success", O_WRONLY, 0);
 
    
-    char* msg_ok = "12345";
-    int ret_write_ok = write_biblio(fd_pub, msg_ok, 5); 
+    char* msg_ok = "12345678";
+    int ret_write_ok = write_biblio(fd_pub, msg_ok, 8); 
 
      
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret_ioctl, "V2-E7: ioctl doit retourner 0 en cas de succès");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(5, ret_write_ok, "V2-E7: la nouvelle limite doit réussir");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(8, ret_write_ok, "V2-E7: la nouvelle limite doit réussir");
     close_biblio(fd_pub);
     remove("Topic_V2_E7_Success");
 }
