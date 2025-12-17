@@ -9,6 +9,11 @@
 #include <errno.h>
 
 
+int global_max_message_size = 1024;
+int global_number_of_publishers = 10;
+int global_number_of_subscribers = 10;
+
+
 
  mode_t permission = S_IRUSR | S_IWUSR | S_IROTH;
 int open_biblio(char* p_categorie, int p_options, int p_mode){

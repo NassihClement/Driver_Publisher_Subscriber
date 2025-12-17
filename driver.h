@@ -15,9 +15,10 @@
 #define PS_NSUBSCRIBER 3
 
 //global variables
-int global_max_message_size = 1024;
-int global_number_of_publishers = 10;
-int global_number_of_subscribers = 10;
+//global variables (Déclarations seulement avec extern)
+extern int global_max_message_size;
+extern int global_number_of_publishers;
+extern int global_number_of_subscribers;
 
 //permissions to use when creating a file
 extern mode_t permission;
