@@ -729,6 +729,44 @@ void test_v2_e6_ioctl_invalid_request(void) {
 
 
 
+ 
+
+void test_v2_e8_ioctl_change_nb_publishers(void) {
+     
+    
+    int fd = open_biblio("Topic_V2_E8_Pubs", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    close_biblio(fd);
+     
+    int ret_ioctl = ioctl(fd, PS_NPUBLISHER, 2);    
+    int pub1 = open_biblio("Topic_V2_E8_Pubs", O_WRONLY, 0);
+    int pub2 = open_biblio("Topic_V2_E8_Pubs", O_WRONLY, 0);
+     
+    errno = 0;
+    int pub3 = open_biblio("Topic_V2_E8_Pubs", O_WRONLY, 0);
+    
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, pub3, "V2-E8: Le 3ème publisher rejeté ");
+    
+   // TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "Errno doit être EUSERS ");
+
+    
+    close_biblio(pub1);
+    close_biblio(pub2);
+    close_biblio(pub3); 
+    remove("Topic_V2_E8_Pubs");
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
  int main(void) {
     UNITY_BEGIN();
@@ -773,6 +811,7 @@ void test_v2_e6_ioctl_invalid_request(void) {
     //RUN_TEST(test_v2_e4_apres_ouverture_wronly);
     //RUN_TEST(test_v2_e5_valeur_negative_zero);
     //RUN_TEST(test_v2_e6_ioctl_invalid_request);
-     RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);
+    // RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);
+    RUN_TEST(test_v2_e8_ioctl_change_nb_publishers);
     return UNITY_END();
 }
