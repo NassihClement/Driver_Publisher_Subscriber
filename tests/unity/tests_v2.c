@@ -813,6 +813,6 @@ void test_v2_e8_ioctl_change_nb_publishers(void) {
     //RUN_TEST(test_v2_e6_ioctl_invalid_request);/*fonctionne*/
     // RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);/*fonctionne*/
     RUN_TEST(test_v2_e8_ioctl_change_nb_publishers);
-    
+
     return UNITY_END();
 }
