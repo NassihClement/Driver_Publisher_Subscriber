@@ -21,7 +21,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
             if (catIndex>=0){
                 if(my_canal->cat[catIndex].nbReadMessage>=4){
                     errno=EUSERS;
-                    fprintf(stderr, "Errno = %s : Too many subscribers read this category\n", strerrorname_np(errno));
+                    fprintf(stderr, "Errno = %s : Too many subscribers read the %s category\n", strerrorname_np(errno), p_categorie);
                     return -1;
                 }
                 // open the file if it is not already opened
@@ -34,7 +34,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
             }
             else{
                 errno=ENOENT;
-                fprintf(stderr, "Errno = %s : category does not exist, cannot read it\n", strerrorname_np(errno));
+                fprintf(stderr, "Errno = %s : category %s does not exist, cannot read it\n", strerrorname_np(errno), p_categorie);
                 return -1;
             }
             break;
@@ -49,7 +49,7 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
             }
             else{
                 errno=ENOENT;
-                fprintf(stderr, "Errno = %s : category does not exist, cannot write in it\n", strerrorname_np(errno));
+                fprintf(stderr, "Errno = %s : category %s does not exist, cannot write in it\n", strerrorname_np(errno), p_categorie);
                 return -1;
             }
             break;
@@ -71,12 +71,18 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
 
             // category mustn't exist to be created
             if (catIndex<0){
-                set_category(&my_canal->cat[my_canal->nb_categories], p_categorie, (mode_t) p_mode);
-                catIndex = my_canal->nb_categories;
-                my_canal->nb_categories += 1;
-                my_canal->cat[catIndex].open=1;
-                my_canal->cat[catIndex].activProcessus += 1;
-                return catIndex;
+                int index = my_canal->next_free_index;
+
+                // Fix: Allocate memory for the category OR use direct assignment
+                category cat;  // Use stack allocation instead of pointer
+                set_category(&cat, p_categorie, (mode_t) p_mode);
+                my_canal->cat[index] = cat;  // Direct assignment
+                my_canal->next_free_index += 1;
+
+                //my_canal->nb_categories += 1;
+                //my_canal->cat[catIndex].open=1;
+                //my_canal->cat[catIndex].activProcessus += 1;
+                return index;
             }
             else{
                 errno=EEXIST;
@@ -106,8 +112,14 @@ int retrieve_category(char* catName, canal* my_canal, category* cat)
 
 int catExists(char* catName, canal* my_canal)
 {
-    for(int i=0; i<my_canal->nb_categories; i++){
-        if(strcmp(my_canal->cat[i].name, catName)==0){
+    if (catName == NULL || my_canal == NULL) {
+        return -1;  // Safety check
+    }
+
+    // Only check categories that have been actually created (up to next_free_index)
+    for(int i = 0; i < my_canal->next_free_index; i++){
+        // Safety check: ensure name is not NULL before strcmp
+        if (my_canal->cat[i].name != NULL && strcmp(my_canal->cat[i].name, catName)==0){
             return i;
         }
     }
@@ -153,7 +165,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : message size too small\n", strerrorname_np(errno));
         return -1;
     }
-    
+
     int res= catExists(my_canal->cat[p_fd].name, my_canal);
     if (res==-1){
         errno=EINVAL;
@@ -162,18 +174,10 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
     }
 
     // verifying that the argument p_size is correct
-    int size_msg=strlen(my_canal->cat[p_fd].msg.content);
+    int size_msg=my_canal->cat[p_fd].msg.length;
     if (size_msg!=p_size){
         errno=EINVAL;
         fprintf(stderr, "Errno = %s : p_size argument does not match the length of the message\n", strerrorname_np(errno));
-        return -1;
-    }
-
-    
-    if(my_canal->cat[p_fd].nbReadMessage>=4)
-    {
-        errno=EUSERS;
-        fprintf(stderr, "Errno = %s : Too many subscribers read this category\n", strerrorname_np(errno));
         return -1;
     }
 
@@ -181,7 +185,7 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
     category* cat = &my_canal->cat[p_fd];
 
     //Is it allowed to read
-    if(cat->permission & S_IROTH == 0){
+    if((cat->permission & S_IROTH) == 0){
         errno=EACCES;
         fprintf(stderr, "Errno = %s : read permission denied for \"Others\"\n", strerrorname_np(errno));
         return -1;
@@ -246,18 +250,26 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
     }
 
     // Is writing allowed
-    if(cat->permission & S_IWUSR == 0){
+    if((cat->permission & S_IWUSR) == 0){
         errno=EACCES;
         fprintf(stderr, "Errno = %s : write permission denied for this category\n", strerrorname_np(errno));
         return -1;
     }
 
     // write the message to the file
-    cat->msg.content = p_buffer;
+    // Allocate memory for the message content and copy the data
+    if (cat->msg.content != NULL) {
+        free(cat->msg.content);  // Free any existing content
+    }
+    cat->msg.content = malloc(p_size + 1);  // +1 for null terminator
+    if (cat->msg.content == NULL) {
+        errno = ENOMEM;
+        fprintf(stderr, "Errno = %s : Failed to allocate memory for message content\n", strerrorname_np(errno));
+        return -1;
+    }
+    strcpy(cat->msg.content, p_buffer);
     cat->msg.length = p_size;
-
     int bytes_written = strlen(cat->msg.content);
-
     return bytes_written;
 
 }
@@ -293,8 +305,10 @@ int set_category(category* cat, char* name, mode_t p_mode)
     cat->name = name;
     cat->nbReadMessage = 0;
     cat->msg = (message){0};
-    cat->open = 0;
-    cat->activProcessus = 0;
+    cat->msg.content = NULL;  // Initialize content pointer to NULL
+    cat->msg.length = 0;
+    cat->open = 1;
+    cat->activProcessus = 1;
     cat->permission=p_mode;
     return 0;
 }
@@ -316,4 +330,33 @@ int set_subscriber(subscriber* sub, category* categories, int nbCat){
     memcpy(sub->subscribedCat, categories, nbCat * sizeof(category));
     sub->nbSubscribedCat = nbCat;
     return 0;
+}
+
+int set_publisher(publisher* pub, char* catName, int catIndex){
+    //verifying that the category doesn't already exists
+    int res=catExists(catName, my_canal);
+    if (res>=0){
+        errno=EEXIST;
+        fprintf(stderr, "Errno = %s : category already exists\n", strerrorname_np(errno));
+        return -1;
+    }
+    // pub->publishedCat=cat;
+    // my_canal->cat[catIndex]=*cat;
+    int fd= open_biblio(catName, O_CREAT, permission);
+    if (fd==-1){
+        errno=ENOENT;
+        fprintf(stderr, "Errno = %s : could not create category file\n", strerrorname_np(errno));
+        return -1;
+    }
+    close_biblio(fd);
+    return 0;
+}
+
+int freeIndexCat(){
+    for(int i=0; i<my_canal->nb_categories; i++){
+        if(my_canal->cat[i].activProcessus==0){
+            return i;
+        }
+    }
+    return -1;
 }

@@ -16,6 +16,9 @@ typedef struct canal canal;
 typedef struct subscriber subscriber;
 typedef struct publisher publisher;
 
+#define nb_categorie_canal 5
+#define permission_initial (S_IRUSR | S_IWUSR | S_IROTH)
+
 // global definition of the canal we will use for the 1st version
 
 typedef struct message
@@ -44,23 +47,30 @@ typedef struct canal
     // array of categories
     category* cat;
     int nb_categories;
+    int next_free_index;
 }  canal;
 
 typedef struct subscriber
 {
-    category* subscribedCat;
+    category** subscribedCat;
     int nbSubscribedCat;
+    int id;
 } subscriber;
-
 
 typedef struct publisher
 {
-    category* publishedCat;
+    category** publishedCats;
+    int nbPublishedCats;
     message* publishedMsg;
 } publisher;
 
+typedef struct arg_publisher{
+    publisher* pub;
+    char** catNames;
+    int nbCat;
+} arg_publisher;
 
-extern canal* my_canal;
+extern canal* my_canal;  // Remove static, make it extern
 
 
 /*************************************
