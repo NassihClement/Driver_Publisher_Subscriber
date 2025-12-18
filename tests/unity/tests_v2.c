@@ -12,31 +12,15 @@
 
 
 
-canal* my_canal;
+ 
 
 void setUp(void) {
-    my_canal = malloc(sizeof(canal));
-    if (my_canal != NULL) {
-        my_canal->nb_categories = 0;
-       
-        my_canal->cat = malloc(30 * sizeof(category));
-        if (my_canal->cat != NULL) {
-            // Initialiser les catégories à zéro
-            memset(my_canal->cat, 0, 30 * sizeof(category));
-        }
-    }
-    errno = 0;
+    errno=0;
 }
 
 // --- TEARDOWN : S'exécute APRES chaque test ---
 void tearDown(void) {
-    if (my_canal != NULL) {
-        if (my_canal->cat != NULL) {
-            free(my_canal->cat);
-        }
-        free(my_canal);
-        my_canal = NULL;
-    }
+     
 }
 
 // --- TESTS ---//
