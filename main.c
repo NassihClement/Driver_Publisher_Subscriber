@@ -48,14 +48,14 @@ void* publisher_task(void* argument)
                 return NULL;
             }
             // creation of the message to publish
-            snprintf(message_content, sizeof(message_content), "Message %d from publisher for category %s", loop_counter, category_names[i]);
+            snprintf(message_content, sizeof(message_content), "Message %d from publisher %d for category %s", loop_counter, currentPublisher->id, category_names[i]);
             // write the message content to the category file
             int bytes_written = write_biblio(fd, message_content, strlen(message_content));
             if (bytes_written == -1){
                 errno=EIO;
                 fprintf(stderr, "Errno = %s : The message could not be written in the category file %s\n", strerrorname_np(errno), category_names[i]);
             }
-            printf("Publisher wrote \"%s\" in the category %s\n", my_canal->cat[fd].msg.content, category_names[i]);
+            printf("Publisher %d wrote \"%s\" in the category %s\n", currentPublisher->id, my_canal->cat[fd].msg.content, category_names[i]);
             // close the category file
             close_biblio(fd);
         }
@@ -130,9 +130,10 @@ int main()
 
     // Initialize category names
     char* category_names[] = {"Science", "Literature", "History", "Technology", "Art"};
-
+    char* cat_publish1[] = {"Science", "Literature"};
+    char* cat_publish2[] = {"History", "Technology", "Art"};
     // Array to store publisher thread IDs
-    pthread_t publisher_threads[nb_categorie_canal];
+    pthread_t publisher_threads[2];
     int created_publishers = 0;
 
     // Creating the publishers and thus the categories
@@ -147,15 +148,36 @@ int main()
         // creation of argument structure for the publisher thread
         arg_publisher* args = malloc(sizeof(arg_publisher));
         args->pub = pub;
-        args->catNames = category_names;
-        args->nbCat = nb_categorie_canal;
+        args->catNames = cat_publish1;
+        args->nbCat = 2;
 
         int result = pthread_create(&publisher_threads[created_publishers], NULL, publisher_task, (void*) args);
         if (result != 0) {
-            printf("Error: Failed to create publisher");
+            printf("Error: Failed to create publisher 1");
         } else {
             created_publishers++;
         }
+
+        publisher* pub2=malloc(sizeof(publisher));
+        pub2->publishedCats = NULL;
+        if (pub2 == NULL) {
+            //printf("Error: Failed to allocate publisher for category %s\n", category_names[i]);
+            printf("Error: Failed to allocate publisher 2");
+        }
+
+        // creation of argument structure for the publisher thread
+        arg_publisher* args2 = malloc(sizeof(arg_publisher));
+        args2->pub = pub2;
+        args2->catNames = cat_publish2;
+        args2->nbCat = 3;
+
+        int result2 = pthread_create(&publisher_threads[created_publishers], NULL, publisher_task, (void*) args2);
+        if (result2 != 0) {
+            printf("Error: Failed to create publisher 2");
+        } else {
+            created_publishers++;
+        }
+
 
     // for (int i = 0; i < created_publishers; i++) {
     //     pthread_join(publisher_threads[i], NULL);

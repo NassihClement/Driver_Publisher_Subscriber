@@ -61,6 +61,7 @@ typedef struct publisher
 {
     category** publishedCats;
     int nbPublishedCats;
+    int id;
     message* publishedMsg;
 } publisher;
 
