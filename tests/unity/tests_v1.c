@@ -63,7 +63,7 @@ void test_v1_e2_subscriber_ouverture_existante(void) {
     errno = 0;
     int fd = open_biblio("Topic_Existing", O_RDONLY, 0);
 
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E1: Le doit réussir à ouvrir une catégorie existante avec O_WRONLY");
+    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E2: Le subscriber doit réussir à ouvrir une catégorie existante avec O_RDONLY");
 
     if (fd >= 0) close_biblio(fd);
 }
@@ -85,7 +85,7 @@ void test_v1_e5_ouverture_publisher_inexistante_echoue(void) {
     // Cas 2 : publisher
     errno = 0;
     int fd_sub = open_biblio("Fihier inexistant", O_WRONLY, 0);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_sub, "O_RDONLY sur fichier inexistant doit retourner -1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_sub, "O_WRONLY sur fichier inexistant doit retourner -1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENOENT, errno, "Errno doit être ENOENT (Fichier non trouvé)");  
 
     
@@ -106,7 +106,7 @@ void test_v1_e3_limite_max_subscribers(void) {
     errno = 0;
     int s5 = open_biblio("Topic_Limit", O_RDONLY, 0);
     //TEST_ASSERT_NOT_EQUAL_INT_MESSAGE(-1, s4, "V1-E3: Le 5ème subscriber doit être rejeté (-1)");
-    //TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s5, "V1-E3: Le 5ème subscriber doit être rejeté (-1)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s5, "V1-E3: Le 5ème subscriber doit être rejeté ");
     //TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "Errno doit être EUSERS"); 
 
      
@@ -149,11 +149,11 @@ void test_v1_e7_publisher_creation_et_retour_descripteur(void) {
         int ret_write = write_biblio(fd, "Test", 4);
         TEST_ASSERT_EQUAL_INT_MESSAGE(4, ret_write, "V1-E7: Le descripteur retourné doit permettre d'écrire");
         
-        // 4. TEARDOWN
+        
         close_biblio(fd);
     }
     
-    // Nettoyage disque
+     
     remove("Sujet_Descriptor");
 }
 
@@ -205,7 +205,7 @@ void test_v1_e9_ioctl_toujours_echec_descripteur_valide(void){
 void test_v1_e11_aucun_fichier_ouvert(void) {
     errno = 0;
     int ret = close_biblio(100);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "close doit retourner -1 pour un fd invalide");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E11:close doit retourner -1 pour un fd invalide");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL");
 }
 
@@ -218,7 +218,7 @@ void test_v1_e11_fichier_close_apres_close(void){
   errno = 0;
   ret= close_biblio(fd);
   
-  TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "close doit retourner -1 apres close");
+  TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E11:close doit retourner -1 apres close");
   TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL"); 
 
 
@@ -233,7 +233,7 @@ void test_v1_e17_read_fichier_inexistant(void){
  
  errno = 0;
  int ret=read_biblio(fd,buffer,10);
- TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "read doit retourner -1 si le descripteur est invalide");
+ TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E17:read doit retourner -1 si le descripteur est invalide");
  TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF"); 
 
 }
@@ -252,7 +252,7 @@ void test_v1_e17_read_file_closed(void) {
 
     errno = 0;
     int ret = read_biblio(fd, buffer, 5);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "read doit retourner -1 si le fichier n'est pas ouvert ");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E17:read doit retourner -1 si le fichier n'est pas ouvert ");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF");  
 }
 
@@ -266,7 +266,7 @@ void test_v1_e19_taille_max_limite(void) {
     
     errno = 0;
     int ret_write = write_biblio(fd, buffer, 1024);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_write, "write doit refuser 1024 octets");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_write, "V1-E19:write doit refuser 1024 octets");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE");  
 
     errno = 0;
@@ -286,7 +286,7 @@ void test_v1_e14_write_apres_close(void) {
     char* message = "MMMM";
     errno = 0;
     int ret = write_biblio(fd, message,4);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "write doit échouer sur un fichier fermé");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E14:write doit échouer sur un fichier fermé");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF");  
 
     
@@ -312,7 +312,7 @@ void test_v1_e16_read_taille_trop_petite(void) {
     errno = 0;
     int ret_neg = read_biblio(fd_sub, buffer,0);
     close_biblio(fd_sub);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_neg, "read doit retourner -1 si taille inférieure à 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_neg, "V1-E16:read doit retourner -1 si taille inférieure à 1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL");  
 
    
@@ -327,7 +327,7 @@ void test_v1_e10_close_succes_retourne_zero(void) {
     
     int fd = open_biblio("Fichier_Pour_Close", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     int ret = close_biblio(fd);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret, "close doit retourner 0 quand tout se passe bien");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret, "V1-E10:close doit retourner 0 quand tout se passe bien");
   
 }
 
@@ -399,9 +399,9 @@ void test_v1_e12_write_echec_si_taille_incorrecte(void) {
     int ret = write_biblio(fpub, message, mauvaise_taille);
 
      
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E12: write doit échouer si p_size != strlen(msg)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E12: write doit échouer si p_size !=");
     
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE (Message too long/Mismatch)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EMSGSIZE, errno, "Errno doit être EMSGSIZE ");
 
     
     close_biblio(fd);
@@ -482,7 +482,7 @@ void test_v1_e15_read_verification_contenu(void) {
     int ret = read_biblio(fd_sub, buffer_lecture, taille);
     close_biblio(fd_sub);
     
-    TEST_ASSERT_EQUAL_STRING_MESSAGE(message_original, buffer_lecture, "Le contenu lu doit être strictement identique au message écrit");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(message_original, buffer_lecture, "V1-E15:Le contenu lu doit être strictement identique au message écrit");
 
     // 5. TEARDOWN
     
