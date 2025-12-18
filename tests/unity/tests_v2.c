@@ -1,12 +1,11 @@
-#include "unity.h"
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <sys/stat.h>
-#include <sys/ioctl.h>
-#include <stdio.h>
 #include <errno.h>
-#include <string.h>
+#include <sys/ioctl.h>
+
 
 // Définition des périphériques selon userspace_main.c
 #define DEV_0 "/dev/mon_piloto_0"
