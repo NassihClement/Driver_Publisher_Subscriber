@@ -6,3 +6,4 @@ main
 main.o
 bibliotheque.o
 run_tests
+mon_module_PARA/

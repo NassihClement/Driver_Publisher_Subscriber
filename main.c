@@ -139,11 +139,12 @@ int main()
     // Creating the publishers and thus the categories
     printf("\n\nCreating the publishers/categories...\n");
         publisher* pub=malloc(sizeof(publisher));
-        pub->publishedCats = NULL;
         if (pub == NULL) {
             //printf("Error: Failed to allocate publisher for category %s\n", category_names[i]);
             printf("Error: Failed to allocate publisher");
         }
+        pub->publishedCats = NULL;
+        pub->id = 0;
 
         // creation of argument structure for the publisher thread
         arg_publisher* args = malloc(sizeof(arg_publisher));
@@ -159,11 +160,12 @@ int main()
         }
 
         publisher* pub2=malloc(sizeof(publisher));
-        pub2->publishedCats = NULL;
         if (pub2 == NULL) {
             //printf("Error: Failed to allocate publisher for category %s\n", category_names[i]);
             printf("Error: Failed to allocate publisher 2");
         }
+        pub2->publishedCats = NULL;
+        pub2->id = 1;
 
         // creation of argument structure for the publisher thread
         arg_publisher* args2 = malloc(sizeof(arg_publisher));
