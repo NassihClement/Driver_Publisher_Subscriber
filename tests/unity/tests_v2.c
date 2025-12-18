@@ -807,11 +807,12 @@ void test_v2_e8_ioctl_change_nb_publishers(void) {
    RUN_TEST(test_v1_e21_read_succes_taille); 
 */
 
-    //RUN_TEST(test_v2_e4_apres_ouverture_rdonly);
-    //RUN_TEST(test_v2_e4_apres_ouverture_wronly);
-    //RUN_TEST(test_v2_e5_valeur_negative_zero);
-    //RUN_TEST(test_v2_e6_ioctl_invalid_request);
-    // RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);
+    //RUN_TEST(test_v2_e4_apres_ouverture_rdonly);/*fonctionne*/
+    //RUN_TEST(test_v2_e4_apres_ouverture_wronly);/*fonctionne*/
+    //RUN_TEST(test_v2_e5_valeur_negative_zero);/*fonctionne*/
+    //RUN_TEST(test_v2_e6_ioctl_invalid_request);/*fonctionne*/
+    // RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);/*fonctionne*/
     RUN_TEST(test_v2_e8_ioctl_change_nb_publishers);
+
     return UNITY_END();
 }
