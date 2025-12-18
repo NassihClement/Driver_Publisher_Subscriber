@@ -19,11 +19,19 @@ ifeq ($(wildcard $(KDIR)/Makefile),)
 $(error Le répertoire kernel n'existe pas: $(KDIR). Installez linux-headers pour votre architecture)
 endif
 
-all:
-	@echo "Compilation pour architecture: $(ARCH)"
+all: module userspace
+	@echo "Compilation terminée!"
+
+module:
+	@echo "Compilation du module kernel ($(ARCH))..."
 	make -C $(KDIR) M=$(PWD) modules
+
+userspace:
+	@echo "Compilation du programme userspace..."
+	gcc -Wall -o userspace_scenario userspace_scenario.c
 
 clean:
 	make -C $(KDIR) M=$(PWD) clean
+	rm -f userspace_scenario
 
-.PHONY: all clean
+.PHONY: all module userspace clean
