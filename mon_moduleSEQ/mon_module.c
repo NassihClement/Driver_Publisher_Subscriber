@@ -182,11 +182,15 @@ static ssize_t device_write(struct file *filp, const char __user *buffer, size_t
         return -EINVAL;
     }
     
-    if (len == 0 || len >= 1024) {
+    if (len >= 1024) {
         printk(KERN_ERR "mon_module: Invalid message size %zu\n", len);
         return -EMSGSIZE;
     }
-    
+    if(len len <= 0 ){
+        printk(KERN_ERR "mon_module: Message size too small %zu\n", len);
+        return -EINVAL;
+    }
+
     // Allouer buffer kernel
     kernel_buffer = kmalloc(len + 1, GFP_KERNEL);
     if (!kernel_buffer) {
