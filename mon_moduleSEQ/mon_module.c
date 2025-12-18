@@ -184,7 +184,7 @@ static ssize_t device_write(struct file *filp, const char __user *buffer, size_t
     
     if (len == 0 || len >= 1024) {
         printk(KERN_ERR "mon_module: Invalid message size %zu\n", len);
-        return -EINVAL;
+        return -EMSGSIZE;
     }
     
     // Allouer buffer kernel
