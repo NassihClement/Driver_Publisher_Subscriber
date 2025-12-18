@@ -142,6 +142,10 @@ int close_biblio (int p_fd){
     }
     else{
         my_canal->cat[p_fd].activProcessus -= 1;
+        // Decrement read counter if it was opened for reading
+        if (my_canal->cat[p_fd].nbReadMessage > 0) {
+            my_canal->cat[p_fd].nbReadMessage -= 1;
+        }
         // close the file if there is no reader anymore
         if (my_canal->cat[p_fd].activProcessus==0){
             my_canal->cat[p_fd].open=0;
@@ -203,8 +207,6 @@ int read_biblio(int p_fd, char* p_buffer, int p_size)
         fprintf(stderr, "Errno = %s : no message to read in this category\n", strerrorname_np(errno));
         return -1;
     }
-    // my_canal->cat[p_fd].nbReadMessage += 1;
-    // my_canal->cat[p_fd].currentReaders += 1;
     strcpy(p_buffer, my_canal->cat[p_fd].msg.content);
     printf("Reading message: %s\n", p_buffer);
     return strlen(p_buffer);
@@ -269,6 +271,7 @@ int write_biblio(int p_fd, char* p_buffer, int p_size)
     }
     strcpy(cat->msg.content, p_buffer);
     cat->msg.length = p_size;
+    cat->nbReadMessage = 0; // reset the number of readers for the new message
     int bytes_written = strlen(cat->msg.content);
     return bytes_written;
 

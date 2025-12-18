@@ -19,42 +19,51 @@ void* publisher_task(void* argument)
     publisher* currentPublisher = args->pub;
     char** category_names = args->catNames;
     int nbCat = args->nbCat;
-    //printf("Publisher task %s: started\n", category_names);
     printf("Publisher task started\n");
+    int fd;
+    char message_content[1024];
+    // Check if publishedCats is allocated
+    if (currentPublisher->publishedCats == NULL) {
+        currentPublisher->publishedCats = malloc(nbCat * sizeof(category*));
+    }
+    // starting by creating all ctaegories to publish
     for (int i=0; i<nbCat; i++){
-
-        // creating the category
-        int fd = open_biblio(category_names[i], O_CREAT, permission);
+        fd = open_biblio(category_names[i], O_CREAT, permission);
         if (fd == -1){
             printf("Error creating category file %s\n", category_names[i]);
             pthread_exit(NULL);
             return NULL;
         }
-        // open the category file in write mode
-        fd = open_biblio(category_names[i], O_WRONLY, permission);
-        if (fd == -1){
-            printf("Error opening category file %s\n", category_names[i]);
-            pthread_exit(NULL);
-            return NULL;
-        }
-        // Check if publishedCats is allocated
-        if (currentPublisher->publishedCats == NULL) {
-            currentPublisher->publishedCats = malloc(nbCat * sizeof(category*));
-        }
         currentPublisher->publishedCats[i] = &my_canal->cat[fd];
-        // creation of the message to publish
-        char message_content[1024];
-        snprintf(message_content, sizeof(message_content), "Message from publisher for category %s", category_names[i]);
-        // write the message content to the category file
-        int bytes_written = write_biblio(fd, message_content, strlen(message_content));
-        if (bytes_written == -1){
-            errno=EIO;
-            fprintf(stderr, "Errno = %s : The message could not be written in the category file %s\n", strerrorname_np(errno), category_names[i]);
-        }
-        printf("Publisher wrote \"%s\" in the category %s\n", my_canal->cat[fd].msg.content, category_names[i]);
-        // close the category file
-        close_biblio(fd);
+        close_biblio(fd);  // Close after creating
     }
+    int loop_counter = 0;
+    while(1){
+        for (int i=0; i<nbCat; i++){
+            // open the category file in write mode
+            fd = open_biblio(category_names[i], O_WRONLY, permission);
+            if (fd == -1){
+                printf("Error opening category file %s\n", category_names[i]);
+                pthread_exit(NULL);
+                return NULL;
+            }
+            // creation of the message to publish
+            snprintf(message_content, sizeof(message_content), "Message %d from publisher for category %s", loop_counter, category_names[i]);
+            // write the message content to the category file
+            int bytes_written = write_biblio(fd, message_content, strlen(message_content));
+            if (bytes_written == -1){
+                errno=EIO;
+                fprintf(stderr, "Errno = %s : The message could not be written in the category file %s\n", strerrorname_np(errno), category_names[i]);
+            }
+            printf("Publisher wrote \"%s\" in the category %s\n", my_canal->cat[fd].msg.content, category_names[i]);
+            // close the category file
+            close_biblio(fd);
+        }
+        // wait for 3 seconds before publishing the next set of messages
+        sleep(3);
+        loop_counter++;
+    }
+
     // Free allocated memory before exit
     free(args);
     pthread_exit(NULL);
@@ -65,11 +74,9 @@ void* subscriber_activity(void* void_sub)
 {
     subscriber* sub = (subscriber*) void_sub;
     //infinite loop as a subscriber needs to constantly check for new messages in it's subscribed category
-    //while(1){
+    while(1){
         char buffer[1024];
         for(int i = 0; i < sub->nbSubscribedCat; i++){
-            // buffer that will store the message read
-
             char * catName = sub->subscribedCat[i]->name;
             // retrieve file  descriptor of the category
             int fd = open_biblio(catName, O_RDONLY, permission);
@@ -80,8 +87,6 @@ void* subscriber_activity(void* void_sub)
                 int sizeMsg=sub->subscribedCat[i]->msg.length;
                 // read the content of the catgegory file
                 int bytes_read = read_biblio(fd, buffer, sizeMsg);
-                //printf("Subscriber %d read %d bytes from category %s\n", sub->id, bytes_read, catName);
-                //printf("Buffer content: %s\n", buffer);
                 // if a message was read, print it
                 if (bytes_read > 0){
                     printf("Subscriber %d received message (%d bytes) from category %s: %s\n", sub->id, bytes_read, catName, buffer);
@@ -95,6 +100,8 @@ void* subscriber_activity(void* void_sub)
                 printf("Failed to open category %s for reading\n", catName);
             }
         }
+        sleep(3); // wait for 3 seconds before checking for new messages again
+    }
     pthread_exit(NULL);
     return NULL;
 }
@@ -150,10 +157,11 @@ int main()
             created_publishers++;
         }
 
-    for (int i = 0; i < created_publishers; i++) {
-        pthread_join(publisher_threads[i], NULL);
-    }
-    printf("Publisher task completed!\n\n");
+    // for (int i = 0; i < created_publishers; i++) {
+    //     pthread_join(publisher_threads[i], NULL);
+    // }
+    // printf("Publisher task completed!\n\n");
+    sleep(5);
 
     printf("Creating the subscribers...\n");
     pthread_t subscriber_threads[nb_categorie_canal];
