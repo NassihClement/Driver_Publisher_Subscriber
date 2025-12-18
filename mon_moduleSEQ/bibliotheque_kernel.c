@@ -55,12 +55,14 @@ int open_biblio(char* p_categorie, int p_options, int p_mode){
                 return -EINVAL;
             }
             if (catIndex < 0){
-                int index = my_canal->next_free_index;
-                category cat;
-                set_category(&cat, p_categorie, (mode_t) p_mode);
-                my_canal->cat[index] = cat;
+                // CORRECTION: Utiliser next_free_index (équivalent à nb_categories)
+                catIndex = my_canal->next_free_index;
+                set_category(&my_canal->cat[catIndex], p_categorie, (mode_t) p_mode);
                 my_canal->next_free_index += 1;
-                return index;
+                // CORRECTION: Mettre à jour open et activProcessus comme dans la version NON driver
+                my_canal->cat[catIndex].open = 1;
+                my_canal->cat[catIndex].activProcessus += 1;
+                return catIndex;
             }
             else{
                 printk(KERN_ERR "EEXIST: category already exists, cannot create it\n");
@@ -220,8 +222,9 @@ int set_category(category* cat, char* name, mode_t p_mode){
     cat->msg = (message){0};
     cat->msg.content = NULL;
     cat->msg.length = 0;
-    cat->open = 1;
-    cat->activProcessus = 1;
+    // CORRECTION: Initialiser à 0 comme dans la version NON driver
+    cat->open = 0;
+    cat->activProcessus = 0;
     cat->permission = p_mode;
     return 0;
 }
