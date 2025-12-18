@@ -73,12 +73,12 @@ static int device_open(struct inode *inode, struct file *filp) {
             mutex_unlock(&canal_mutex);
             return -ENOENT;
         }
-        result = open_biblio(my_canal->cat[minor].name, O_RDONLY, 0);
+        result = open_biblio(my_canal->cat[minor].name, O_RDONLY, permission_initial);
         printk(KERN_INFO "mon_module: [OPEN] Device %d (%s) opened for READING\n", 
                minor, my_canal->cat[minor].name);
     } 
     else if (flags == O_WRONLY) {
-        result = open_biblio(my_canal->cat[minor].name, O_WRONLY, 0);
+        result = open_biblio(my_canal->cat[minor].name, O_WRONLY, permission_initial);
         printk(KERN_INFO "mon_module: [OPEN] Device %d (%s) opened for WRITING\n", 
                minor, my_canal->cat[minor].name);
     }
