@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include <sys/ioctl.h>
+#include "unity.h"
 
 
 // Définition des périphériques selon userspace_main.c
