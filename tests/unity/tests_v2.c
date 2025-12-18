@@ -5,7 +5,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <stdio.h>
-#include <errno.h>
+#include <linux/errno.h>
 #include <string.h>
 #define _GNU_SOURCE
 
