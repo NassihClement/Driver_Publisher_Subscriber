@@ -638,7 +638,7 @@ void test_v1_e21_read_succes_taille(void) {
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno doit être 0 en cas de succès");
 
-    remove("Topic_Read_OK");
+    
 }
 
 
