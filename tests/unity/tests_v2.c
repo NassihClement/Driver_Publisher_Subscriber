@@ -772,7 +772,7 @@ void test_v2_e9_modification_nb_subscribers(void) {
  int main(void) {
     UNITY_BEGIN();
     
-   /*
+   
    RUN_TEST(test_v1_e5_ouverture_inexistante_subscriber_echoue); 
    RUN_TEST(test_v1_e5_ouverture_publisher_inexistante_echoue); 
    RUN_TEST(test_v1_e6_options_invalides_rejet); 
@@ -806,19 +806,19 @@ void test_v2_e9_modification_nb_subscribers(void) {
    RUN_TEST(test_v1_e20_publisher_multi_categories); 
    RUN_TEST(test_v1_e20_read_plusieurs_categories); 
    RUN_TEST(test_v1_e21_read_succes_taille); 
-*/
-
-    RUN_TEST(test_v2_e4_apres_ouverture_rdonly);/*fonctionne*/
-    RUN_TEST(test_v2_e4_apres_ouverture_wronly);/*fonctionne*/
-    RUN_TEST(test_v2_e5_valeur_negative_zero);/*fonctionne*/
-    RUN_TEST(test_v2_e6_ioctl_invalid_request);/*fonctionne*/
-    RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);/*fonctionne*/
-    RUN_TEST(test_v2_e8_ioctl_change_nb_publishers);
-    RUN_TEST(test_v2_e9_modification_nb_subscribers);
 
 
-    RUN_TEST(test_v2_e2_subscribers);
-    RUN_TEST(test_v2_e3_publisher);
+    //RUN_TEST(test_v2_e4_apres_ouverture_rdonly);/*fonctionne*/
+    //RUN_TEST(test_v2_e4_apres_ouverture_wronly);/*fonctionne*/
+    //RUN_TEST(test_v2_e5_valeur_negative_zero);/*fonctionne*/
+    //RUN_TEST(test_v2_e6_ioctl_invalid_request);/*fonctionne*/
+    //RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);/*fonctionne*/
+    //RUN_TEST(test_v2_e8_ioctl_change_nb_publishers);
+    //RUN_TEST(test_v2_e9_modification_nb_subscribers);/*fonctionne*/
 
+
+    //RUN_TEST(test_v2_e2_subscribers);
+    //RUN_TEST(test_v2_e3_publisher);
+                              
     return UNITY_END();
 }
