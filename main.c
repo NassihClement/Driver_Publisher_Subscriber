@@ -97,7 +97,7 @@ void* subscriber_activity(void* void_sub)
                 // close the file descriptor only if it was opened successfully
                 close_biblio(fd);
             } else {
-                printf("Failed to open category %s for reading\n", catName);
+                printf("Subscriber %d Failed to open category %s for reading\n", sub->id, catName);
             }
         }
         sleep(3); // wait for 3 seconds before checking for new messages again
@@ -161,7 +161,7 @@ int main()
     //     pthread_join(publisher_threads[i], NULL);
     // }
     // printf("Publisher task completed!\n\n");
-    sleep(5);
+    sleep(2);
 
     printf("Creating the subscribers...\n");
     pthread_t subscriber_threads[nb_categorie_canal];

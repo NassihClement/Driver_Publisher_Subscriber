@@ -142,10 +142,6 @@ int close_biblio (int p_fd){
     }
     else{
         my_canal->cat[p_fd].activProcessus -= 1;
-        // Decrement read counter if it was opened for reading
-        if (my_canal->cat[p_fd].nbReadMessage > 0) {
-            my_canal->cat[p_fd].nbReadMessage -= 1;
-        }
         // close the file if there is no reader anymore
         if (my_canal->cat[p_fd].activProcessus==0){
             my_canal->cat[p_fd].open=0;
