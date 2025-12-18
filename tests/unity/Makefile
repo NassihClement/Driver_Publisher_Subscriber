@@ -4,12 +4,12 @@ INCLUDES = -I. -I..
 
 # Sources
 UNITY_SRC = unity.c
-LIBKERNEL_SRC = ../../bibliotheque_kernel_userspace.c
+LIBKERNEL_SRC = ../../bibliotheque_kernel.c
 TEST_V2_SRC = tests_v2.c
 
 # Objets
 UNITY_OBJ = unity.o
-LIBKERNEL_OBJ = bibliotheque_kernel_userspace.o
+LIBKERNEL_OBJ = bibliotheque_kernel.o
 TEST_V2_OBJ = tests_v2.o
 
 # Exécutable
@@ -28,8 +28,8 @@ $(TARGET): $(TEST_V2_OBJ) $(UNITY_OBJ) $(LIBKERNEL_OBJ)
 %.o: %.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-# Cas spécial pour bibliotheque_kernel_userspace.o depuis le répertoire parent
-bibliotheque_kernel_userspace.o: ../../bibliotheque_kernel_userspace.c
+# Cas spécial pour bibliotheque_kernel.o depuis le répertoire parent
+bibliotheque_kernel.o: ../mon_moduleSEQ/bibliotheque_kernel.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # Nettoyage
