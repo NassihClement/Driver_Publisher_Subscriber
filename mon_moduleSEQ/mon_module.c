@@ -92,14 +92,14 @@ static int execute_scenario(void) {
     printk(KERN_INFO "========================================\n\n");
     
     // PHASE 1 : PUBLISHER CRÉE LES CATÉGORIES
-
     printk(KERN_INFO "=== PHASE 1: Publisher creates categories ===\n");
     
     for (i = 0; i < NUM_CATEGORIES; i++) {
+        printk(KERN_INFO "mon_module: Creating category %d: %s\n", i, category_names[i]);
         int fd = open_biblio(category_names[i], O_CREAT, permission);
-        if (fd == -1) {
-            printk(KERN_ERR "mon_module: Failed to create category %s\n", category_names[i]);
-            return -1;
+        if (fd < 0) {
+            printk(KERN_ERR "mon_module: Failed to create category %s (error: %d)\n", category_names[i], fd);
+            return fd;
         }
         printk(KERN_INFO "mon_module: Category '%s' created (fd=%d)\n", category_names[i], fd);
         close_biblio(fd);
@@ -113,20 +113,35 @@ static int execute_scenario(void) {
     printk(KERN_INFO "=== PHASE 2: Publisher writes messages ===\n");
     
     for (i = 0; i < NUM_CATEGORIES; i++) {
+        printk(KERN_INFO "mon_module: Opening category %d for writing: %s\n", i, category_names[i]);
         int fd = open_biblio(category_names[i], O_WRONLY, 0);
-        if (fd == -1) {
-            printk(KERN_ERR "mon_module: Failed to open category %s for writing\n", category_names[i]);
+        if (fd < 0) {
+            printk(KERN_ERR "mon_module: Failed to open category %s for writing (error: %d)\n", category_names[i], fd);
             continue;
         }
         
-        char message_content[200];
-        snprintf(message_content, sizeof(message_content), 
-                 "Message from publisher for category %s", category_names[i]);
+        // Utiliser des constantes à la place de snprintf qui peut causer des problèmes en kernel
+        const char* messages[] = {
+            "Message for Science",
+            "Message for Literature",
+            "Message for History",
+            "Message for Technology",
+            "Message for Art"
+        };
         
-        int bytes_written = write_biblio(fd, message_content, strlen(message_content));
+        if (i >= NUM_CATEGORIES) {
+            printk(KERN_ERR "mon_module: Index out of bounds\n");
+            close_biblio(fd);
+            continue;
+        }
+        
+        int msg_len = strlen(messages[i]);
+        int bytes_written = write_biblio(fd, (char*)messages[i], msg_len);
         if (bytes_written > 0) {
-            printk(KERN_INFO "mon_module: Publisher wrote \"%s\" in category '%s' (%d bytes)\n", 
-                   message_content, category_names[i], bytes_written);
+            printk(KERN_INFO "mon_module: Publisher wrote message in category '%s' (%d bytes)\n", 
+                   category_names[i], bytes_written);
+        } else {
+            printk(KERN_ERR "mon_module: Write failed with error %d\n", bytes_written);
         }
         
         close_biblio(fd);
@@ -144,29 +159,47 @@ static int execute_scenario(void) {
         printk(KERN_INFO "--- Subscriber %d (subscribed to %d categories) ---\n", i, i+1);
         
         for (j = 0; j <= i; j++) {
+            if (j >= NUM_CATEGORIES) {
+                printk(KERN_ERR "mon_module: Index j out of bounds (%d >= %d)\n", j, NUM_CATEGORIES);
+                break;
+            }
+            
             int fd = open_biblio(category_names[j], O_RDONLY, 0);
-            if (fd == -1) {
-                printk(KERN_ERR "mon_module: Subscriber %d failed to open category %s\n", 
-                       i, category_names[j]);
+            if (fd < 0) {
+                printk(KERN_ERR "mon_module: Subscriber %d failed to open category %s (error: %d)\n", 
+                       i, category_names[j], fd);
+                continue;
+            }
+            
+            // Vérifier les bounds avant d'accéder
+            if (fd >= NUM_CATEGORIES) {
+                printk(KERN_ERR "mon_module: FD out of bounds\n");
+                close_biblio(fd);
                 continue;
             }
             
             // Récupérer la taille du message
             int sizeMsg = my_canal->cat[fd].msg.length;
             
-            if (sizeMsg > 0) {
+            if (sizeMsg > 0 && sizeMsg < 1024) {
                 char* buffer = kmalloc(sizeMsg + 1, GFP_KERNEL);
                 if (buffer) {
                     int bytes_read = read_biblio(fd, buffer, sizeMsg);
                     if (bytes_read > 0) {
-                        printk(KERN_INFO "mon_module: Subscriber %d received message (%d bytes) from category '%s': %s\n", 
-                               i, bytes_read, category_names[j], buffer);
+                        printk(KERN_INFO "mon_module: Subscriber %d read message from category '%s' (%d bytes)\n", 
+                               i, category_names[j], bytes_read);
+                    } else {
+                        printk(KERN_ERR "mon_module: Read failed with error %d\n", bytes_read);
                     }
                     kfree(buffer);
+                } else {
+                    printk(KERN_ERR "mon_module: Failed to allocate buffer\n");
                 }
-            } else {
-                printk(KERN_INFO "mon_module: Subscriber %d found no message in category '%s'\n", 
+            } else if (sizeMsg == 0) {
+                printk(KERN_INFO "mon_module: Subscriber %d: no message in category '%s'\n", 
                        i, category_names[j]);
+            } else {
+                printk(KERN_ERR "mon_module: Invalid message size %d\n", sizeMsg);
             }
             
             close_biblio(fd);
