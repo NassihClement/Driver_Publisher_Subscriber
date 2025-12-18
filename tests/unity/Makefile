@@ -4,7 +4,7 @@ INCLUDES = -I. -I..
 
 # Sources
 UNITY_SRC = unity.c
-LIBKERNEL_SRC = ../mon_moduleSEQ/bibliotheque_kernel.c
+LIBKERNEL_SRC = ../../mon_moduleSEQ/bibliotheque_kernel.c
 TEST_V2_SRC = tests_v2.c
 
 # Objets
@@ -29,7 +29,7 @@ $(TARGET): $(TEST_V2_OBJ) $(UNITY_OBJ) $(LIBKERNEL_OBJ)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # Cas spécial pour bibliotheque_kernel.o depuis le répertoire parent
-bibliotheque_kernel.o: ../mon_moduleSEQ/bibliotheque_kernel.c
+bibliotheque_kernel.o: ../../mon_moduleSEQ/bibliotheque_kernel.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # Nettoyage
