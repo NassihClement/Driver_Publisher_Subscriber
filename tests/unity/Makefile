@@ -4,7 +4,7 @@ INCLUDES = -I. -I..
 
 # Sources
 UNITY_SRC = unity.c
-LIBKERNEL_SRC = ../../bibliotheque_kernel.c
+LIBKERNEL_SRC = ../mon_moduleSEQ/bibliotheque_kernel.c
 TEST_V2_SRC = tests_v2.c
 
 # Objets
