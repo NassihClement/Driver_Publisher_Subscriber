@@ -186,7 +186,7 @@ static ssize_t device_write(struct file *filp, const char __user *buffer, size_t
         printk(KERN_ERR "mon_module: Invalid message size %zu\n", len);
         return -EMSGSIZE;
     }
-    if(len len <= 0 ){
+    if(len <= 0 ){
         printk(KERN_ERR "mon_module: Message size too small %zu\n", len);
         return -EINVAL;
     }
