@@ -164,7 +164,7 @@ make
 
 Cette section décrit la correspondance entre les exigences fonctionnelles (V1-EX) et les tests unitaires implémentés dans `tests_v1.c`.
 
-| Exigence | Nom du test (`tests_v1.c`) | Description du test | Fait |
+| Exigence | Nom du test (`tests_v1.c`) | Description du TEST | FONCTIONNE |
 |---------|----------------------------|----------------------|------|
 | V1-E1 | `test_v1_e1_publisher_ouverture_existante` | Vérifie qu'un publisher peut ouvrir une catégorie déjà existante avec le flag `O_WRONLY` | ✅ |
 | V1-E2 | `test_v1_e2_subscriber_ouverture_existante` | Vérifie qu'un subscriber peut ouvrir une catégorie déjà existante avec le flag `O_RDONLY` | ✅ |
