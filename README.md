@@ -1,3 +1,10 @@
+Groupe : Ipad kids
+- Dihia Amziani : Responsable test et validation
+- Alexandre Coute : Responsable intégration
+- Reda Lahdoudi : Responsable développement
+- Clement Nassih : Responsable de la gestion des versions
+
+
 # Projet de Bibliothèque de Communication (Simulateur de Canal)
 
 Ce logiciel implémente une couche d’abstraction permettant de gérer des échanges de messages entre des **Publishers (éditeurs)** et des **Subscribers (abonnés)**.  
@@ -197,4 +204,5 @@ Cette section décrit la correspondance entre les exigences fonctionnelles (V1-E
 | V1-E20 | `test_v1_e20_read_plusieurs_categories` | Vérifie qu'un subscriber peut lire plusieurs catégories distinctes | ✅ |
 | V1-E21 | `test_v1_e21_read_succes_taille` | Vérifie que `read` retourne exactement le nombre d'octets lus | ✅ |
 | V1-E22 | *(intégré dans tous les tests)* | Vérifie que `errno` est correctement positionné lors des échecs | ✅ |
+
 
