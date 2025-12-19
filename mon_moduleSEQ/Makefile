@@ -28,10 +28,10 @@ module:
 
 userspace:
 	@echo "Compilation du programme userspace..."
-	gcc -Wall -o userspace_scenario userspace_scenario.c
+	gcc -Wall -o userspace_main userspace_main.c
 
 clean:
 	make -C $(KDIR) M=$(PWD) clean
-	rm -f userspace_scenario
+	rm -f userspace_main
 
 .PHONY: all module userspace clean
