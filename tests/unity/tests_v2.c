@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <sys/ioctl.h>
 #include "unity.h"
+#define _GNU_SOURCE
 
 
 // Définition des périphériques selon userspace_main.c
@@ -20,19 +21,18 @@ void setUp(void) {
 }
 
 void tearDown(void) {
-    // Pas de nettoyage mémoire userspace nécessaire pour le mode driver
-    // Le nettoyage du driver dépend de son implémentation (release)
+    
 }
 
-// --- TESTS --- //
+
 
 void test_v1_e1_publisher_ouverture_existante(void) {
-    // 1. Création avec O_CREAT (Logique V1)
+    
     int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     if (fd_create >= 0) close(fd_create);  
 
     errno = 0;
-    // 2. Ouverture en écriture seule
+    
     int fd = open(DEV_0, O_WRONLY);
 
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E1: Le publisher doit réussir à ouvrir un device existant avec O_WRONLY");
@@ -41,12 +41,12 @@ void test_v1_e1_publisher_ouverture_existante(void) {
 }
 
 void test_v1_e2_subscriber_ouverture_existante(void) {
-    // 1. Création avec O_CREAT
+    
     int fd_create = open(DEV_0, O_CREAT , S_IRUSR | S_IWUSR | S_IROTH);
     if (fd_create >= 0) close(fd_create); 
 
     errno = 0;
-    // 2. Ouverture en lecture seule
+    
     int fd = open(DEV_0, O_RDONLY);
 
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E2: Le subscriber doit réussir à ouvrir un device existant avec O_RDONLY");
@@ -54,10 +54,36 @@ void test_v1_e2_subscriber_ouverture_existante(void) {
     if (fd >= 0) close(fd);
 }
 
-void test_v1_e5_ouverture_inexistante_subscriber_echoue(void) {
-    // Cas 1 : Subscriber sur fichier inexistant (ou non initialisé)
+void test_v1_e3_limite_max_subscribers(void) {
+    
+    int fd_pub = open(DEV_1, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    if(fd_pub >= 0) close(fd_pub);
+
+    int s1 = open(DEV_1, O_RDONLY);
+    int s2 = open(DEV_1, O_RDONLY);
+    int s3 = open(DEV_1, O_RDONLY);
+    int s4 = open(DEV_1, O_RDONLY);
+    
+    // 3. Test de l'exigence : Le 5ème doit échouer
     errno = 0;
-    // On tente d'ouvrir sans avoir fait O_CREAT avant, ou sur un mauvais path
+    int s5 = open(DEV_1, O_RDONLY);
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s5, "V1-E3: Le 5ème subscriber doit être rejeté");
+    
+
+    if(s1 >= 0) close(s1);
+    if(s2 >= 0) close(s2);
+    if(s3 >= 0) close(s3);
+    if(s4 >= 0) close(s4);
+    if(s5 >= 0) close(s5); 
+}
+
+
+
+void test_v1_e5_ouverture_inexistante_subscriber_echoue(void) {
+     
+    errno = 0;
+    
     int fd_sub = open(DEV_NON_EXIST, O_RDONLY);
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd_sub, "O_RDONLY sur fichier inexistant doit retourner -1");
@@ -73,37 +99,13 @@ void test_v1_e5_ouverture_publisher_inexistante_echoue(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(ENOENT, errno, "Errno doit être ENOENT (Fichier non trouvé)");  
 }
 
-void test_v1_e3_limite_max_subscribers(void) {
-    // Utilisation de DEV_1 pour ce test spécifique pour éviter les conflits
-    int fd_pub = open(DEV_1, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if(fd_pub >= 0) close(fd_pub);
 
-    int s1 = open(DEV_1, O_RDONLY);
-    int s2 = open(DEV_1, O_RDONLY);
-    int s3 = open(DEV_1, O_RDONLY);
-    int s4 = open(DEV_1, O_RDONLY);
-    
-    // 3. Test de l'exigence : Le 5ème doit échouer
-    errno = 0;
-    int s5 = open(DEV_1, O_RDONLY);
-
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s5, "V1-E3: Le 5ème subscriber doit être rejeté");
-    // Note: errno dépend de l'implémentation driver, souvent EUSERS ou EBUSY, 
-    // mais ici on suit la logique générique (-1).
-
-    if(s1 >= 0) close(s1);
-    if(s2 >= 0) close(s2);
-    if(s3 >= 0) close(s3);
-    if(s4 >= 0) close(s4);
-    if(s5 >= 0) close(s5); 
-}
 
 void test_v1_e6_options_invalides_rejet(void) {
     int fd_temp = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     close(fd_temp);
  
     errno = 0;
-    // O_RDWR est souvent rejeté dans ce type de sujet (unidirectionnel)
     int fd = open(DEV_0, O_RDWR);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd, "open doit rejeter O_RDWR");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL"); 
@@ -113,33 +115,26 @@ void test_v1_e6_options_invalides_rejet(void) {
 
 void test_v1_e7_publisher_creation_et_retour_descripteur(void) {
     errno = 0;
-    // Note: open retourne un descripteur de fichier standard
+    
     int fd = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
      
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E7: open doit retourner un descripteur positif");
     
     if (fd >= 0) {
-        // En mode driver, le premier open O_CREAT ne permet pas forcément d'écrire directement 
-        // si le sujet impose open -> close -> open(WRONLY). 
-        // Mais si on suit le test v1 original, il tente d'écrire sur le fd retourné par CREAT.
+         
         int ret_write = write(fd, "Test", 4);
         
-        // Si le driver supporte l'écriture lors de la création :
-        // TEST_ASSERT_EQUAL_INT_MESSAGE(4, ret_write, "V1-E7: Le descripteur retourné doit permettre d'écrire");
         
         close(fd);
     }
 }
 
 void test_v1_e8_creation_impossible_si_existe(void) {
-    // 1. Création initiale
+    
     int fd_trap = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     close(fd_trap); 
 
     errno = 0;
-    // 2. Tentative de recréation avec O_CREAT et O_EXCL si supporté, 
-    // ou simplement O_CREAT selon la logique du driver custom.
-    // Le test original V1 attend EEXIST si on refait O_CREAT.
     int fd = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, fd, "O_CREAT doit échouer si le fichier existe déjà");
@@ -151,10 +146,9 @@ void test_v1_e8_creation_impossible_si_existe(void) {
 
 void test_v1_e11_aucun_fichier_ouvert(void) {
     errno = 0;
-    // close sur un fd arbitraire
     int ret = close(100);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E11: close doit retourner -1 pour un fd invalide");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF (Note: tests_v1 disait EINVAL mais std est EBADF)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF");
 }
 
 void test_v1_e11_fichier_close_apres_close(void){
@@ -168,27 +162,11 @@ void test_v1_e11_fichier_close_apres_close(void){
     TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF"); 
 }
 
-void test_v1_e17_read_fichier_inexistant(void){
-    char buffer[10];
-    int fd = open(DEV_0, O_CREAT ,  S_IRUSR | S_IWUSR | S_IROTH);
-    close(fd);
  
-    errno = 0;
-    // fd est fermé ici
-    int ret = read(fd, buffer, 10);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E17: read doit retourner -1 si le descripteur est invalide");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF"); 
-}
-
 void test_v1_e17_read_file_closed(void) {
     char buffer[10];
     int fd = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
     close(fd);
-    
-    fd = open(DEV_0, O_WRONLY);
-    write(fd, "salut", 5);
-    close(fd);
-
     errno = 0;
     int ret = read(fd, buffer, 5);
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E17: read doit retourner -1 si le fichier n'est pas ouvert");
@@ -199,12 +177,12 @@ void test_v1_e19_taille_max_limite(void) {
     int fd = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH); // Création
     close(fd);
     
-    fd = open(DEV_0, O_WRONLY); // Ouverture écriture
-    char buffer[1050]; // > 1024
+    fd = open(DEV_0, O_WRONLY);  
+    char buffer[1050]; 
     memset(buffer, 'A', 1050);
     
     errno = 0;
-    // On suppose que le driver limite à 1024 (BUFFER_SIZE dans userspace_main.c)
+     
     int ret_write = write(fd, buffer, 1025);
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret_write, "V1-E19: write doit refuser > 1024 octets");
@@ -212,7 +190,7 @@ void test_v1_e19_taille_max_limite(void) {
 
     if (fd >= 0) close(fd);
     
-    // Test lecture
+    
     fd = open(DEV_0, O_RDONLY);
     errno = 0;
     int ret_read = read(fd, buffer, 1025);
@@ -425,12 +403,6 @@ void test_v2_e4_apres_ouverture_wronly(void) {
 
     errno = 0;
     int fd = open(DEV_0, O_WRONLY);
-    // On suppose une commande IOCTL fictive ou celle du driver
-    // Ici on teste juste que IOCTL échoue après ouverture WRONLY si c'est la spec
-    // Note: Dans userspace_main.c, ioctl est utilisé après open(WRONLY) pour créer la catégorie.
-    // Cependant, la consigne demande de respecter la logique des TESTS V1/V2.
-    // Dans test_v1.c, ioctl est interdit APRES l'ouverture.
-    
     int ret = ioctl(fd, 0, 4); 
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open WRONLY selon spec V2");
 
@@ -450,235 +422,277 @@ void test_v2_e4_apres_ouverture_rdonly(void) {
     if (fd >= 0) close(fd);
 }
 
-int main(void) {
-    UNITY_BEGIN();
-    
-    // Tests de base et ouverture
-    RUN_TEST(test_v1_e5_ouverture_inexistante_subscriber_echoue); 
-    RUN_TEST(test_v1_e5_ouverture_publisher_inexistante_echoue);
-    RUN_TEST(test_v1_e6_options_invalides_rejet); 
-    
-    
-    // Tests de fermeture et descripteurs
-    RUN_TEST(test_v1_e11_aucun_fichier_ouvert); 
-    RUN_TEST(test_v1_e11_fichier_close_apres_close); 
-    RUN_TEST(test_v1_e17_read_fichier_inexistant); 
-    RUN_TEST(test_v1_e17_read_file_closed); 
-    RUN_TEST(test_v1_e14_write_apres_close); 
-    
-    // Tests limites de taille
-    RUN_TEST(test_v1_e19_taille_max_limite); 
-    RUN_TEST(test_v1_e16_read_taille_trop_petite); 
-
-    // Test retour close
-    RUN_TEST(test_v1_e10_close_succes_retourne_zero);
-
-    // Tests fonctionnels Publisher/Subscriber
-    RUN_TEST(test_v1_e1_publisher_ouverture_existante); 
-    RUN_TEST(test_v1_e2_subscriber_ouverture_existante); 
-    RUN_TEST(test_v1_e8_creation_impossible_si_existe); 
-   
-    RUN_TEST(test_v1_e13_write_taille_nulle); 
-    
-    RUN_TEST(test_v1_e15_read_verification_contenu); 
  
-    RUN_TEST(test_v1_e20_publisher_multi_categories); 
-    RUN_TEST(test_v1_e20_read_plusieurs_categories); 
-    RUN_TEST(test_v1_e21_read_succes_taille); 
-
-    // Tests Version 2 (IOCTL restrictions)
-    RUN_TEST(test_v2_e4_apres_ouverture_rdonly);
-    RUN_TEST(test_v2_e4_apres_ouverture_wronly);
-    
-    // Test Limite (Subscriber Max)
-    RUN_TEST(test_v1_e3_limite_max_subscribers); 
-    
-    return UNITY_END();
-}
-/**==========================================tests de la version DEUXXXXXXXXXXXXXXXXXXXXXXXXXXX=================================================*/
-
-/*================================================STARTS  HERE LETS GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO===============================================================================================*/
-/*
+/*testes spécifiques à la v2*/
+ 
 void test_v2_e2_subscribers(void) {
-     
-    int fd_create = open("Topic_Default_10", O_CREAT, S_IRUSR | S_IWUSR);
-    close(fd_create);
-
     
+    int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    if (fd_create >= 0) {
+        ioctl(fd_create, PS_NSUBSCRIBER, 10);
+        close(fd_create);
+    }
+
     int subs[11];
+
+    // 2. Ouverture des 10 premiers (Doit réussir)
     for (int i = 0; i < 10; i++) {
-        subs[i] = open("Topic_Default_10", O_RDONLY, 0);
+        errno = 0;
+        subs[i] = open(DEV_0, O_RDONLY);
+        TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, subs[i], "Un subscriber légitime (parmi les 10) a été rejeté");
+    }
        
-    // 3. Ouverture du 11ème  
     errno = 0;
-    subs[10] = open("Topic_Default_10", O_RDONLY, 0);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, subs[10], "Le 11ème subscriber doit être rejeté ");
+    subs[10] = open(DEV_0, O_RDONLY);
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, subs[10], "Le 11ème subscriber doit être rejeté");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "Errno doit être EUSERS");
-
     
-    for (int i = 0; i < 10; i++) close(subs[i]);
-    if (subs[10] >= 0) close(subs[10]);
-    remove("Topic_Default_10");
-}
-}
-
-
-void test_v2_e3_publisher(void) {
-     
-    int fd_create = open("Topic_Default_10", O_CREAT, S_IRUSR | S_IWUSR);
-    close(fd_create);
-
-    
-    int pubs[11];
     for (int i = 0; i < 10; i++) {
-        pubs[i] = open("Topic_Default_10", O_WRONLY, 0);
+        if (subs[i] >= 0) close(subs[i]);
+    }
+    if (subs[10] >= 0) close(subs[10]);
+}
+
+ 
+void test_v2_e3_publisher(void) {
+    int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    if (fd_create >= 0) {
+        ioctl(fd_create, PS_NPUBLISHER, 10);
+        close(fd_create);
+    }
+
+    int pubs[11];
+
+    for (int i = 0; i < 10; i++) {
+        errno = 0;
+        pubs[i] = open(DEV_0, O_WRONLY);
+        TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, pubs[i], "Un publisher légitime (parmi les 10) a été rejeté");
+    }
        
-    // 3. 11ème  pub
     errno = 0;
-    pubs[10] = open("Topic_Default_10", O_WRONLY, 0);
+    pubs[10] = open(DEV_0, O_WRONLY);
+    
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, pubs[10], "Le 11ème publisher doit être rejeté");
     TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "Errno doit être EUSERS");
 
-    
-    for (int i = 0; i < 10; i++) close(pubs[i]);
+    for (int i = 0; i < 10; i++) {
+        if (pubs[i] >= 0) close(pubs[i]);
+    }
     if (pubs[10] >= 0) close(pubs[10]);
-    remove("Topic_Default_10");
-}
 }
 
+ void test_v2_e4_apres_ouverture_wronly(void) {
+    int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    if (fd_create >= 0) close(fd_create); 
 
-void test_v2_e4_apres_ouverture_wronly(void) {
-    int fd_create = open("Topic_Opened", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close(fd_create); // On ferme après création
 
     errno = 0;
-    int fd = open("Topic_Opened", O_WRONLY, 0);
-    int PS_MSGSIZE = 0;
+    int fd = open(DEV_0, O_WRONLY);
 
-    int ioctl1 = ioctl(fd, PS_MSGSIZE, 4);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ioctl, "V2-E4: Tout appel de la fonction ioctl après l’ouverture du fichier avec O_WRONLY avec open retourne -1.");
+    
+    int ret = ioctl(fd, PS_MSGSIZE, 4); 
+    
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open WRONLY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF ");
 
     if (fd >= 0) close(fd);
 }
 
 void test_v2_e4_apres_ouverture_rdonly(void) {
-    int fd_create = open("Topic_Opened", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close(fd_create); // On ferme après création
+    
+    int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    if (fd_create >= 0) close(fd_create); 
 
     errno = 0;
-    int fd = open("Topic_Opened", O_RDONLY, 0);
-    int PS_MSGSIZE = 0;
+    int fd = open(DEV_0, O_RDONLY);
 
-    int ioctl2 = ioctl(fd, PS_MSGSIZE, 4);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ioctl, "V2-E4: Tout appel de la fonction ioctl après l’ouverture du fichier avec O_RDONLY avec open retourne -1.");
+    int ret = ioctl(fd, PS_MSGSIZE, 4);
+    
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open RDONLY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EBADF, errno, "Errno doit être EBADF");
 
     if (fd >= 0) close(fd);
 }
 
+
 void test_v2_e5_valeur_negative_zero(void) {
-    int fd_create = open("Topic_Lower_1", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close(fd_create); // On ferme après création
-
+    
+    int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    
     errno = 0;
-    int PS_MSGSIZE = 0;
-
-    int ioctl2 = ioctl(fd_create, PS_MSGSIZE, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ioctl, "V2-E5: Tout appel à la fonction ioctl avec une valeur <=0 pour l’argument p_options retourne -1.");
+    int ret = ioctl(fd_create, PS_MSGSIZE, 0);
+    
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V2-E5: ioctl avec valeur <=0 doit retourner -1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno doit être EINVAL");
 
     if (fd_create >= 0) close(fd_create);
 }
 void test_v2_e6_ioctl_invalid_request(void) {
-     
+    int fd = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR);
     
-    int fd = open("Topic_Inv_Req", O_CREAT, S_IRUSR | S_IWUSR);
-    if (fd>= 0) close(fd); // On ferme après création
     errno = 0;
     int ret = ioctl(fd, 9999, 10);  
     
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "ioctl doit échouer si request inconnu");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno EINVAL attendu");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "Errno EINVAL attendu"); 
 
-    
-    remove("Topic_Inv_Req");
+    if (fd >= 0) close(fd);
 }
-
-
-   void test_v2_e7_ioctl_change_msg_size_succes(void) {
-     
+void test_v2_e7_ioctl_change_msg_size_succes(void) {
     
-    int fd = open("Topic_V2_E7_Success", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    int fd_conf = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    int ret_ioctl = ioctl(fd_conf, PS_MSGSIZE, 8);
+    close(fd_conf);
     
-  
-    close(fd);
- 
-    int ret_ioctl = ioctl(fd, PS_MSG_SIZE, 8);    
-     
-     
-    int fd_pub = open("Topic_V2_E7_Success", O_WRONLY, 0);
-
-   
-    char* msg_ok = "12345678";
-    int ret_write_ok = write(fd_pub, msg_ok, 8); 
-
-     
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret_ioctl, "V2-E7: ioctl doit retourner 0 en cas de succès");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(8, ret_write_ok, "V2-E7: la nouvelle limite doit réussir");
-    close(fd_pub);
-    remove("Topic_V2_E7_Success");
-}
 
-
- void test_v2_e8_ioctl_change_nb_publishers(void) {
-    int fd = open("Topic_V2_E8_Pubs", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    close(fd);
-     
-     
-    int ret_ioctl = ioctl(fd, PS_NPUBLISHER, 2);    
-
-
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret_ioctl, "V2-E8: ioctl doit retourner 0 en cas de succès");
     
-
-    int pub1 = open("Topic_V2_E8_Pubs", O_WRONLY, 0);
-    int pub2 = open("Topic_V2_E8_Pubs", O_WRONLY, 0);
-     
+    int fd_pub = open(DEV_0, O_WRONLY);
+    char* msg_ok = "12345678";
+    
     errno = 0;
-    int pub3 = open("Topic_V2_E8_Pubs", O_WRONLY, 0);
+    int ret_write = write(fd_pub, msg_ok, 8); 
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(8, ret_write, "V2-E7: la nouvelle limite de taille doit réussir");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "Errno doit être 0");
     
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, pub3, "V2-E8: la nouvelle limite doit être respectée (échec attendu)");
-    
-    close(pub1);
-    close(pub2);
-    remove("Topic_V2_E8_Pubs");
+    if (fd_pub >= 0) close(fd_pub);
 }
+
+void test_v2_e8_ioctl_change_nb_publishers(void) {
+
+    int fd_conf = open(DEV_1, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    int ret_ioctl = ioctl(fd_conf, PS_NPUBLISHER, 2);    
+    close(fd_conf);
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret_ioctl, "V2-E8: ioctl configuration doit réussir");
+
+    int pub1 = open(DEV_1, O_WRONLY);
+    int pub2 = open(DEV_1, O_WRONLY);
+     
+    // Tentative du 3ème (interdit)
+    errno = 0;
+    int pub3 = open(DEV_1, O_WRONLY);
+    
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, pub3, "V2-E8: la nouvelle limite (2) doit être respectée");
+    
+    
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "Errno doit être EUSERS");
+    
+    
+    if (pub1 >= 0) close(pub1);
+    if (pub2 >= 0) close(pub2);
+    if (pub3 >= 0) close(pub3);
+}
+
 
 void test_v2_e9_modification_nb_subscribers(void) {
-    int fd_config = open("Topic_Sub_Limit", O_CREAT,S_IRUSR | S_IWUSR | S_IROTH);
+
+    int fd_config = open(DEV_2, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+    int ret_ioctl = ioctl(fd_config, PS_NSUBSCRIBER, 2);
     close(fd_config); 
  
-    errno = 0;
-    int ret_ioctl = ioctl(fd_config, PS_NSUBSCRIBER, 2);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret_ioctl, "V2-E9: ioctl doit retourner 0 en cas de succès");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ret_ioctl, "V2-E9: ioctl configuration doit réussir");
    
-    int s1 = open("Topic_Sub_Limit", O_RDONLY, 0);
     
-
-    int s2 = open("Topic_Sub_Limit", O_RDONLY, 0);
+    int s1 = open(DEV_2, O_RDONLY);
+    int s2 = open(DEV_2, O_RDONLY);
     
+    // Tentative du 3ème (interdit)
     errno = 0;
-    int s3 = open("Topic_Sub_Limit", O_RDONLY, 0);
+    int s3 = open(DEV_2, O_RDONLY);
     
-    //TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s3, "V2-E9: Le 3ème subscriber doit être rejeté (limite à 2)");
-    // TEST_ASSERT_EQUAL_INT(EUSERS, errno); // Vérifier le code erreur exact (EUSERS)
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s3, "V2-E9: Le 3ème subscriber doit être rejeté (limite à 2)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "Errno doit être EUSERS");
 
-    // 4. TEARDOWN : Nettoyage
     if (s1 >= 0) close(s1);
     if (s2 >= 0) close(s2);
     if (s3 >= 0) close(s3);
-    
-    remove("Topic_Sub_Limit"); 
 }
 
-*/
+
+
+
+
+
+
+
+
+ int main(void) {
+    UNITY_BEGIN();
+    
+    // =============================================================
+    // TESTS V1 
+    // =============================================================
+    
+    // Ouvertures et options invalides
+    RUN_TEST(test_v1_e5_ouverture_inexistante_subscriber_echoue); 
+    RUN_TEST(test_v1_e5_ouverture_publisher_inexistante_echoue);
+    RUN_TEST(test_v1_e6_options_invalides_rejet); 
+    
+    // Fermetures et gestion des descripteurs
+    RUN_TEST(test_v1_e11_aucun_fichier_ouvert); 
+    RUN_TEST(test_v1_e11_fichier_close_apres_close); 
+    RUN_TEST(test_v1_e10_close_succes_retourne_zero);
+
+    // Opérations sur fichiers fermés
+    RUN_TEST(test_v1_e17_read_file_closed); 
+    RUN_TEST(test_v1_e14_write_apres_close); 
+
+    // Limites de taille 
+    RUN_TEST(test_v1_e19_taille_max_limite); 
+    RUN_TEST(test_v1_e16_read_taille_trop_petite); 
+    RUN_TEST(test_v1_e13_write_taille_nulle); 
+
+    // Fonctionnalités nominales (Write/Read)
+    RUN_TEST(test_v1_e1_publisher_ouverture_existante); 
+    RUN_TEST(test_v1_e2_subscriber_ouverture_existante); 
+    RUN_TEST(test_v1_e8_creation_impossible_si_existe); 
+    RUN_TEST(test_v1_e12_write_succes_retourne_taille);
+    RUN_TEST(test_v1_e15_read_verification_contenu); 
+    RUN_TEST(test_v1_e21_read_succes_taille); 
+    
+    // Multi-catégories
+    RUN_TEST(test_v1_e20_publisher_multi_categories); 
+    RUN_TEST(test_v1_e20_read_plusieurs_categories); 
+
+    // Ancien test limite subscribers (V1)
+    RUN_TEST(test_v1_e3_limite_max_subscribers); 
+
+    // =============================================================
+    // TESTS V2 
+    // =============================================================
+
+    // E4 : IOCTL interdit après ouverture standard (RDONLY/WRONLY)
+    RUN_TEST(test_v2_e4_apres_ouverture_rdonly);
+    RUN_TEST(test_v2_e4_apres_ouverture_wronly);
+    
+    // E5 & E6 : Gestion des erreurs de paramètres
+    RUN_TEST(test_v2_e5_valeur_negative_zero);
+    RUN_TEST(test_v2_e6_ioctl_invalid_request);
+
+    // E7 : Configuration de la taille des messages
+    RUN_TEST(test_v2_e7_ioctl_change_msg_size_succes);
+
+    // E8 : Configuration du nombre de Publishers
+    RUN_TEST(test_v2_e8_ioctl_change_nb_publishers);
+
+    // E9 : Configuration du nombre de Subscribers
+    RUN_TEST(test_v2_e9_modification_nb_subscribers);
+    
+    // E2 & E3 : Tests de charge/limites après configuration
+    RUN_TEST(test_v2_e2_subscribers);
+    RUN_TEST(test_v2_e3_publisher);
+    
+    return UNITY_END();
+}
+
+
+
+
+
+
+
 
   
