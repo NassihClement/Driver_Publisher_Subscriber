@@ -20,10 +20,12 @@ Le logiciel est composé des fichiers suivants :
 
 - **Suite de tests (`tests_v1.c`)**  
   Ensemble de tests unitaires basés sur le framework **Unity** pour valider les exigences fonctionnelles.
-<<<<<<< HEAD
 
-- **Gestion de version (`git_push.sh`)**  
-  Script automatisant l’ajout, le commit et le push vers un dépôt Git.
+- **Script d’exécution (`run_demo.sh`)**  
+  Script shell qui nettoie, compile le projet via le `Makefile`, puis lance automatiquement le programme principal (`main`) si la compilation réussit.
+
+- **Script de tests (`run_tests.sh`)**  
+  Script shell permettant de compiler et d’exécuter la suite de tests unitaires basée sur **Unity**, en liant directement les fichiers de test et la logique métier.
 
 - **Compilation (`Makefile`)**  
   Automatise la production de l’exécutable et la gestion des dépendances.
@@ -84,13 +86,6 @@ Le `Makefile` définit les règles suivantes :
 ### Suite de tests unitaires
 
 Le fichier `tests_v1.c` valide **21 points critiques** du logiciel.
-
-Pour exécuter les tests :
-
-```bash
-gcc -o run_tests tests/unity/tests_v1.c tests/unity/unity.c bibliotheque.c -I. -Itests/unity
-./run_tests
-```
 
 Les tests vérifient notamment :
 
