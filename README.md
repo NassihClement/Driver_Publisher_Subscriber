@@ -1,48 +1,91 @@
-# Projet de Bibliothèque de Communication (Simulateur Canal)
+# Projet de Bibliothèque de Communication (Simulateur de Canal)
 
-[cite_start]Ce logiciel implémente une couche d'abstraction permettant de gérer des échanges de messages entre des **Publishers** (éditeurs) et des **Subscribers** (abonnés) à travers un système de **catégories** (ou topics), simulant le comportement d'un système de fichiers POSIX.
-
----
-
-## 1. Conception du logiciel
-
-### Architecture des Données
-Le logiciel repose sur une structure hiérarchique définie dans `driver.h` :
-* **Canal (`canal`)** : La structure centrale qui gère un tableau de catégories et l'indexation des ressources.
-* **Catégorie (`category`)** : Simule un "fichier". Elle possède un nom, des permissions (`mode_t`), un état d'ouverture et un message courant.
-* **Message (`message`)** : Contient le texte brut, sa longueur et un lien vers sa catégorie d'origine.
-* **Acteurs** : Des structures `publisher` et `subscriber` permettent de modéliser les droits et les abonnements des processus/threads.
-
-### Principes de Fonctionnement
-* [cite_start]**Simulation de File Descriptors** : Les fonctions `open_biblio`, `read_biblio` et `write_biblio` utilisent des entiers (index du tableau) pour simuler des descripteurs de fichiers.
-* **Gestion des accès** : 
-    * [cite_start]Une catégorie ne peut pas avoir plus de **4 lecteurs simultanés** (limite `EUSERS`).
-    * [cite_start]Les permissions sont vérifiées (ex: `S_IROTH` pour la lecture par autrui).
-* **Concurrence** : Le logiciel est conçu pour être "thread-safe" dans un contexte de démonstration, utilisant la bibliothèque `pthread` pour faire fonctionner simultanément les éditeurs et les abonnés.
+Ce logiciel implémente une couche d’abstraction permettant de gérer des échanges de messages entre des **Publishers (éditeurs)** et des **Subscribers (abonnés)**.  
+Le système repose sur une gestion de catégories (*topics*) simulant le comportement d’un système de fichiers POSIX.
 
 ---
 
-## 2. Processus de production de code, compilation et exploitation
+## 1. Documentation du logiciel livré
 
-### Prérequis
-* Compilateur **GCC**.
-* Bibliothèque standard **POSIX** (pthreads).
-* Framework **Unity** (fourni pour les tests unitaires).
+Le logiciel est composé des fichiers suivants :
+
+- **Logique métier (`bibliotheque.c`)**  
+  Implémente les fonctions de manipulation du canal : ouverture, lecture, écriture et fermeture.
+
+- **Définitions techniques (`driver.h`)**  
+  Définit les structures de données (`canal`, `category`, `message`, `subscriber`, `publisher`) ainsi que les prototypes des fonctions.
+
+- **Programme principal (`main.c`)**  
+  Simule un environnement multi-threadé avec un éditeur et plusieurs abonnés.
+
+- **Suite de tests (`tests_v1.c`)**  
+  Ensemble de tests unitaires basés sur le framework **Unity** pour valider les exigences fonctionnelles.
+
+- **Gestion de version (`git_push.sh`)**  
+  Script automatisant l’ajout, le commit et le push vers un dépôt Git.
+
+- **Compilation (`Makefile`)**  
+  Automatise la production de l’exécutable et la gestion des dépendances.
+
+---
+
+## 2. Conception du logiciel
+
+Le système repose sur une structure globale nommée `canal` qui centralise l’accès aux ressources.
+
+### Structures de données
+
+- **canal**  
+  Gère un tableau de catégories, le nombre total de catégories et l’index du prochain emplacement libre.
+
+- **category**  
+  Simule un fichier avec :
+  - un nom,
+  - un état d’ouverture,
+  - un compteur de processus actifs,
+  - des permissions (`mode_t`),
+  - un message stocké.
+
+- **message**  
+  Contient le contenu textuel, la longueur et la catégorie associée.
+
+### Contraintes et sécurité
+
+- **Limite de lecture**  
+  Une catégorie ne peut accepter plus de **4 abonnés simultanés en lecture** (erreur `EUSERS`).
+
+- **Taille des messages**  
+  Les messages sont strictement limités à une taille **inférieure à 1024 octets**.
+
+- **Gestion des accès**  
+  Les opérations de lecture et d’écriture sont soumises à la vérification des masques de permissions  
+  (`S_IRUSR`, `S_IWUSR`, `S_IROTH`, etc.) définis lors de la création.
+
+---
+
+## 3. Processus de production, compilation et exploitation
+
+Le cycle de développement repose sur une compilation automatisée et une validation rigoureuse.
 
 ### Compilation
-Un `Makefile` est fourni pour automatiser la production :
-* **Pour compiler l'exécutable principal :**
-    ```bash
-    make
-    ```
-* **Pour nettoyer les fichiers objets :**
-    ```bash
-    make clean
-    ```
 
-### Tests Unitaires
-Le projet utilise le framework Unity pour valider les exigences fonctionnelles (erreurs `errno`, limites de lecteurs, permissions).
-Pour compiler et lancer la suite de tests :
+Le `Makefile` définit les règles suivantes :
+
+- `make`  
+  Compile l’exécutable `main` à partir des sources `main.c` et `bibliotheque.c`.
+
+- `make debug`  
+  Ajoute les symboles de débogage.
+
+- `make clean`  
+  Supprime les fichiers objets et l’exécutable produit.
+
+### Suite de tests unitaires
+
+Le fichier `tests_v1.c` valide **21 points critiques** du logiciel.
+
+Pour exécuter les tests :
+
 ```bash
 gcc -o run_tests tests/unity/tests_v1.c tests/unity/unity.c bibliotheque.c -I. -Itests/unity
 ./run_tests
