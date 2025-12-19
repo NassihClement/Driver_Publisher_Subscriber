@@ -55,6 +55,7 @@ void test_v1_e1_publisher_ouverture_existante(void)
     int fd = open_biblio("Topic_Existing", O_WRONLY, 0);
 
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E1: Le publisher doit réussir à ouvrir une catégorie existante avec O_WRONLY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "V1-E1: Errno doit être 0 en cas de succès");
 
     if (fd >= 0)
         close_biblio(fd);
@@ -70,6 +71,7 @@ void test_v1_e2_subscriber_ouverture_existante(void)
     int fd = open_biblio("Topic_Existing", O_RDONLY, 0);
 
     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(0, fd, "V1-E1: Le subscriber doit réussir à ouvrir une catégorie existante avec O_RDONLY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "V1-E1: Errno doit être 0 en cas de succès");
 
     if (fd >= 0)
         close_biblio(fd);
@@ -98,7 +100,8 @@ void test_v1_e3_limite_max_subscribers(void)
     // 3. Test de l'exigence : Le 5ème doit échouer
     errno = 0;
     int s5 = open_biblio("Topic_Limit", O_RDONLY, 0);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s5, "V1-E3: Le 5ème subscriber doit être rejeté (-1)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s5, "V1-E3: Le 5ème subscriber doit être rejeté ");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EUSERS, errno, "V1-E3: Errno doit être EUSERS quand la limite est atteinte");
 
     if (s1 >= 0)
         close_biblio(s1);
@@ -186,7 +189,7 @@ void test_v1_e7_publisher_creation_et_retour_descripteur(void)
     {
         int ret_write = write_biblio(fd, "Test", 4);
         TEST_ASSERT_EQUAL_INT_MESSAGE(4, ret_write, "V1-E7: Le descripteur retourné doit permettre d'écrire");
-
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, errno, "V1-E7: Errno doit être 0 après une écriture réussie");
         close_biblio(fd);
     }
 }
@@ -348,6 +351,7 @@ void test_v1_e15_read_verification_contenu(void)
     close_biblio(fd_sub);
 
     TEST_ASSERT_EQUAL_STRING_MESSAGE(message_original, buffer_lecture, "Le contenu lu doit être strictement identique au message écrit");
+
 }
 
 void test_v1_e16_read_taille_trop_petite(void)
@@ -415,8 +419,7 @@ void test_v1_e18_read_echec_taille_incorrecte(void)
     int ret = read_biblio(fd_sub, buffer, 10);
 
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, ret, "V1-E18: read doit échouer si p_size != taille message");
-
-    TEST_ASSERT_NOT_EQUAL_INT_MESSAGE(0, errno, "Errno doit signaler une erreur");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(EINVAL, errno, "V1-E18: Errno doit être EINVAL si p_size != taille message");
 
     close_biblio(fd_pub);
     close_biblio(fd_sub);
@@ -582,50 +585,9 @@ void test_v1_e21_read_succes_taille(void)
 
 
 }
+ 
 
-/*
-void test_v2_e4_apres_ouverture_wronly(void) {
-    int fd_create = open_biblio("Topic_Opened", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close_biblio(fd_create); // On ferme après création
-
-    errno = 0;
-    int fd = open_biblio("Topic_Opened", O_WRONLY, 0);
-    int PS_MSGSIZE = 0;
-
-    int ioctl = ioctl(fd, PS_MSGSIZE, 4);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ioctl, "V2-E4: Tout appel de la fonction ioctl après l’ouverture du fichier avec O_WRONLY avec open retourne -1.");
-
-    if (fd >= 0) close_biblio(fd);
-}
-
-void test_v2_e4_apres_ouverture_rdonly(void) {
-    int fd_create = open_biblio("Topic_Opened", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close_biblio(fd_create); // On ferme après création
-
-    errno = 0;
-    int fd = open_biblio("Topic_Opened", O_RDONLY, 0);
-    int PS_MSGSIZE = 0;
-
-    int ioctl = ioctl(fd, PS_MSGSIZE, 4);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ioctl, "V2-E4: Tout appel de la fonction ioctl après l’ouverture du fichier avec O_RDONLY avec open retourne -1.");
-
-    if (fd >= 0) close_biblio(fd);
-}
-
-void test_v2_e5_valeur_negative_zero(void) {
-    int fd_create = open_biblio("Topic_Lower_1", O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close_biblio(fd_create); // On ferme après création
-
-    errno = 0;
-    int PS_MSGSIZE = 0;
-
-    int ioctl = ioctl(fd, PS_MSGSIZE, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ioctl, "V2-E5: Tout appel à la fonction ioctl avec une valeur <=0 pour l’argument p_options retourne -1.");
-
-    if (fd >= 0) close_biblio(fd);
-}
-*/
-
+ 
 int main(void)
 {
     UNITY_BEGIN();
