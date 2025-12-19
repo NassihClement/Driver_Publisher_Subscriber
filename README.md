@@ -1,93 +1,200 @@
-# Driver publisher-subscriber ACO
+# Projet de Bibliothèque de Communication (Simulateur de Canal)
 
+Ce logiciel implémente une couche d’abstraction permettant de gérer des échanges de messages entre des **Publishers (éditeurs)** et des **Subscribers (abonnés)**.  
+Le système repose sur une gestion de catégories (*topics*) simulant le comportement d’un système de fichiers POSIX.
 
+---
 
-## Getting started
+## 1. Documentation du logiciel livré
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Le logiciel est composé des fichiers suivants :
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Logique métier (`bibliotheque.c`)**  
+  Implémente les fonctions de manipulation du canal : ouverture, lecture, écriture et fermeture.
 
-## Add your files
+- **Définitions techniques (`driver.h`)**  
+  Définit les structures de données (`canal`, `category`, `message`, `subscriber`, `publisher`) ainsi que les prototypes des fonctions.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- **Programme principal (`main.c`)**  
+  Simule un environnement multi-threadé avec un éditeur et plusieurs abonnés.
 
+- **Suite de tests (`tests_v1.c`)**  
+  Ensemble de tests unitaires basés sur le framework **Unity** pour valider les exigences fonctionnelles.
+
+- **Script d’exécution (`run_demo.sh`)**  
+  Script shell qui nettoie, compile le projet via le `Makefile`, puis lance automatiquement le programme principal (`main`) si la compilation réussit.
+
+- **Script de tests (`run_tests.sh`)**  
+  Script shell permettant de compiler et d’exécuter la suite de tests unitaires basée sur **Unity**, en liant directement les fichiers de test et la logique métier.
+
+- **Compilation (`Makefile`)**  
+  Automatise la production de l’exécutable et la gestion des dépendances.
+
+---
+
+## 2. Conception du logiciel
+
+Le système repose sur une structure globale nommée `canal` qui centralise l’accès aux ressources.
+
+### Structures de données
+
+- **canal**  
+  Gère un tableau de catégories, le nombre total de catégories et l’index du prochain emplacement libre.
+
+- **category**  
+  Simule un fichier avec :
+  - un nom,
+  - un état d’ouverture,
+  - un compteur de processus actifs,
+  - des permissions (`mode_t`),
+  - un message stocké.
+
+- **message**  
+  Contient le contenu textuel, la longueur et la catégorie associée.
+
+### Contraintes et sécurité
+
+- **Limite de lecture**  
+  Une catégorie ne peut accepter plus de **4 abonnés simultanés en lecture** (erreur `EUSERS`).
+
+- **Taille des messages**  
+  Les messages sont strictement limités à une taille **inférieure à 1024 octets**.
+
+- **Gestion des accès**  
+  Les opérations de lecture et d’écriture sont soumises à la vérification des masques de permissions  
+  (`S_IRUSR`, `S_IWUSR`, `S_IROTH`, etc.) définis lors de la création.
+
+---
+
+## 3. Processus de production, compilation et exploitation
+
+Le cycle de développement repose sur une compilation automatisée et une validation rigoureuse.
+
+### Compilation
+
+Le `Makefile` définit les règles suivantes :
+
+- `make`  
+  Compile l’exécutable `main` à partir des sources `main.c` et `bibliotheque.c`.
+
+- `make debug`  
+  Ajoute les symboles de débogage.
+
+- `make clean`  
+  Supprime les fichiers objets et l’exécutable produit.
+
+### Suite de tests unitaires
+
+Le fichier `tests_v1.c` valide **21 points critiques** du logiciel.
+
+Les tests vérifient notamment :
+
+- la gestion des erreurs `errno` (`ENOENT`, `EEXIST`, etc.),
+- l’intégrité des données lues,
+- le respect des contraintes fonctionnelles.
+
+---
+
+## 4. Mode d’emploi du logiciel
+
+L’interaction avec le système se fait via une **API normalisée**.
+
+### API disponible
+
+| Fonction        | Description |
+|-----------------|-------------|
+| `open_biblio`   | Ouvre ou crée une catégorie. Supporte `O_RDONLY`, `O_WRONLY`, `O_CREAT`. |
+| `write_biblio`  | Écrit un message dans la catégorie. Libère automatiquement la mémoire du message précédent avant allocation. |
+| `read_biblio`   | Lit le contenu de la catégorie dans un buffer si les permissions et la taille demandée sont valides. |
+| `close_biblio`  | Décrémente le nombre de processus actifs et ferme la catégorie lorsque ce nombre atteint zéro. |
+
+---
+
+### Codes d’erreurs (`errno`)
+
+Le logiciel utilise les codes d’erreurs standards suivants :
+
+- `EUSERS` : limite de lecteurs atteinte (4 maximum).
+- `EINVAL` : argument invalide (permissions incorrectes, taille de message < 1, etc.).
+- `EMSGSIZE` : taille du message incorrecte ou supérieure à 1024 octets.
+- `EACCES` : permission de lecture ou d’écriture refusée.
+
+---
+
+## 5. Exemples d’utilisation
+
+Le fichier `main.c` illustre une utilisation concrète avec des **threads POSIX**.
+
+### Scénario de démonstration
+
+#### Initialisation
+
+- Allocation de la structure `my_canal`
+- Création de 5 catégories :
+  - Science
+  - Literature
+  - History
+  - Technology
+  - Art
+
+#### Phase d’édition (Publisher)
+
+Un thread `publisher_task` :
+
+- crée les catégories,
+- les ouvre en écriture,
+- publie un message spécifique,
+- puis les referme.
+
+#### Phase d’abonnement (Subscriber)
+
+- Cinq threads `subscriber_activity` sont lancés.
+- Chaque abonné `i` s’abonne et tente de lire les messages des catégories `0` à `i`.
+
+---
+
+## Exécution du programme
+
+```bash
+make
+./main
 ```
-cd existing_repo
-git remote add origin https://gitlab-depinfo-2025.univ-brest.fr/e22408161/driver-publisher-subscriber-aco.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+## Exigences et Tests
 
-- [ ] [Set up project integrations](https://gitlab-depinfo-2025.univ-brest.fr/e22408161/driver-publisher-subscriber-aco/-/settings/integrations)
+Cette section décrit la correspondance entre les exigences fonctionnelles (V1-EX) et les tests unitaires implémentés dans `tests_v1.c`.
 
-## Collaborate with your team
+| Exigence | Nom du test (`tests_v1.c`) | Description du test | Fait |
+|---------|----------------------------|----------------------|------|
+| V1-E1 | `test_v1_e1_publisher_ouverture_existante` | Vérifie qu'un publisher peut ouvrir une catégorie déjà existante avec le flag `O_WRONLY` | ✅ |
+| V1-E2 | `test_v1_e2_subscriber_ouverture_existante` | Vérifie qu'un subscriber peut ouvrir une catégorie déjà existante avec le flag `O_RDONLY` | ✅ |
+| V1-E3 | `test_v1_e3_limite_max_subscribers` | Simule l'ouverture par 4 subscribers (succès), puis une 5ᵉ ouverture qui doit échouer (`-1`, `errno = EUSERS`) | ✅ |
+| V1-E4 | `test_v1_e4_lecture_seulement` | Crée une catégorie en lecture seule et vérifie l'échec ou le respect des permissions | ✅ |
+| V1-E4 | `test_v1_e4_ecriture_seulement` | Crée une catégorie en écriture seule et vérifie le respect des permissions `p_mode` | ✅ |
+| V1-E4 | `test_v1_e4_aucun_droit` | Crée une catégorie sans droits (`0000`) et vérifie le refus ou le comportement Unix attendu | ✅ |
+| V1-E5 | `test_v1_e5_ouverture_inexistante_subscriber_echoue` | Vérifie que l'ouverture `O_RDONLY` d'une catégorie inexistante retourne `-1` et `ENOENT` | ✅ |
+| V1-E5 | `test_v1_e5_ouverture_publisher_inexistante_echoue` | Vérifie que l'ouverture `O_WRONLY` d'une catégorie inexistante retourne `-1` et `ENOENT` | ✅ |
+| V1-E6 | `test_v1_e6_options_invalides_rejet` | Vérifie que l'utilisation d'options invalides (`O_RDWR`) est rejetée | ✅ |
+| V1-E7 | `test_v1_e7_publisher_creation_et_retour_descripteur` | Vérifie que `O_CREAT` crée la catégorie et retourne un descripteur valide | ✅ |
+| V1-E8 | `test_v1_e8_creation_impossible_si_existe` | Vérifie que `O_CREAT` échoue si la catégorie existe déjà (`EEXIST`) | ✅ |
+| V1-E9 | `test_v1_e9_ioctl_toujours_echec_fd_invalide` | Vérifie que `ioctl` retourne `-1` avec un descripteur invalide | ✅ |
+| V1-E9 | `test_v1_e9_ioctl_toujours_echec_descripteur_valide` | Vérifie que `ioctl` retourne toujours `-1`, même sur un descripteur valide | ✅ |
+| V1-E10 | `test_v1_e10_close_succes_retourne_zero` | Vérifie que `close` sur un descripteur valide retourne `0` | ✅ |
+| V1-E11 | `test_v1_e11_aucun_fichier_ouvert` | Appelle `close` sur un descripteur arbitraire et vérifie l'échec | ✅ |
+| V1-E11 | `test_v1_e11_fichier_close_apres_close` | Ferme deux fois le même descripteur et vérifie l'échec de la seconde fermeture | ✅ |
+| V1-E12 | `test_v1_e12_write_succes_retourne_taille` | Vérifie que `write` retourne exactement la taille écrite | ✅ |
+| V1-E12 | `test_v1_e12_write_echec_si_taille_incorrecte` | Déclare une taille incorrecte et vérifie l'échec de `write` | ✅ |
+| V1-E13 | `test_v1_e13_write_taille_nulle` | Appelle `write` avec une taille nulle et vérifie l'échec | ✅ |
+| V1-E14 | `test_v1_e14_write_apres_close` | Tente d'écrire après fermeture et vérifie l'erreur `EBADF` | ✅ |
+| V1-E15 | `test_v1_e15_read_verification_contenu` | Écrit `"SecretData123"`, lit via un subscriber et compare le contenu | ✅ |
+| V1-E16 | `test_v1_e16_read_taille_trop_petite` | Appelle `read` avec une taille de buffer nulle et vérifie l'échec | ✅ |
+| V1-E17 | `test_v1_e17_read_fichier_inexistant` | Tente de lire depuis un descripteur inexistant | ✅ |
+| V1-E17 | `test_v1_e17_read_file_closed` | Tente de lire depuis un descripteur déjà fermé (`EBADF`) | ✅ |
+| V1-E18 | `test_v1_e18_read_echec_taille_incorrecte` | Demande une taille de lecture supérieure au message réel | ✅ |
+| V1-E19 | `test_v1_e19_taille_max_limite_write` | Tente d'écrire un message de 1024 octets et vérifie le refus | ✅ |
+| V1-E19 | `test_v1_e19_read_taille_max_limite_read` | Tente de lire avec une taille de 1024 octets et vérifie le refus | ✅ |
+| V1-E20 | `test_v1_e20_publisher_multi_categories` | Écrit dans plusieurs catégories pour vérifier leur indépendance | ✅ |
+| V1-E20 | `test_v1_e20_read_plusieurs_categories` | Vérifie qu'un subscriber peut lire plusieurs catégories distinctes | ✅ |
+| V1-E21 | `test_v1_e21_read_succes_taille` | Vérifie que `read` retourne exactement le nombre d'octets lus | ✅ |
+| V1-E22 | *(intégré dans tous les tests)* | Vérifie que `errno` est correctement positionné lors des échecs | ✅ |
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
