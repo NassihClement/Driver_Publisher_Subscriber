@@ -20,6 +20,7 @@ Le logiciel est composé des fichiers suivants :
 
 - **Suite de tests (`tests_v1.c`)**  
   Ensemble de tests unitaires basés sur le framework **Unity** pour valider les exigences fonctionnelles.
+<<<<<<< HEAD
 
 - **Gestion de version (`git_push.sh`)**  
   Script automatisant l’ajout, le commit et le push vers un dépôt Git.
@@ -201,3 +202,4 @@ Cette section décrit la correspondance entre les exigences fonctionnelles (V1-E
 | V1-E20 | `test_v1_e20_read_plusieurs_categories` | Vérifie qu'un subscriber peut lire plusieurs catégories distinctes | ✅ |
 | V1-E21 | `test_v1_e21_read_succes_taille` | Vérifie que `read` retourne exactement le nombre d'octets lus | ✅ |
 | V1-E22 | *(intégré dans tous les tests)* | Vérifie que `errno` est correctement positionné lors des échecs | ✅ |
+
