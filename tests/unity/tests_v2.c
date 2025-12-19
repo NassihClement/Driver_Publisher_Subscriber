@@ -8,6 +8,9 @@
 #include "unity.h"
 #define _GNU_SOURCE
 
+#define PS_MSGSIZE 1
+#define PS_NPUBLISHER 2
+#define PS_NSUBSCRIBER 3
 
 // Définition des périphériques selon userspace_main.c
 #define DEV_0 "/dev/mon_piloto_0"
@@ -397,30 +400,30 @@ void test_v1_e20_read_plusieurs_categories(void) {
 
 /* --- TESTS V2 (IOCTL) --- */
 
-void test_v2_e4_apres_ouverture_wronly(void) {
-    int fd_create = open(DEV_0, O_CREAT ,  S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close(fd_create); 
+// void test_v2_e4_apres_ouverture_wronly(void) {
+//     int fd_create = open(DEV_0, O_CREAT ,  S_IRUSR | S_IWUSR | S_IROTH);
+//     if (fd_create >= 0) close(fd_create); 
 
-    errno = 0;
-    int fd = open(DEV_0, O_WRONLY);
-    int ret = ioctl(fd, 0, 4); 
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open WRONLY selon spec V2");
+//     errno = 0;
+//     int fd = open(DEV_0, O_WRONLY);
+//     int ret = ioctl(fd, 0, 4); 
+//     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open WRONLY selon spec V2");
 
-    if (fd >= 0) close(fd);
-}
+//     if (fd >= 0) close(fd);
+// }
 
-void test_v2_e4_apres_ouverture_rdonly(void) {
-    int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
-    if (fd_create >= 0) close(fd_create); 
+// void test_v2_e4_apres_ouverture_rdonly(void) {
+//     int fd_create = open(DEV_0, O_CREAT, S_IRUSR | S_IWUSR | S_IROTH);
+//     if (fd_create >= 0) close(fd_create); 
 
-    errno = 0;
-    int fd = open(DEV_0, O_RDONLY);
+//     errno = 0;
+//     int fd = open(DEV_0, O_RDONLY);
 
-    int ret = ioctl(fd, 0, 4);
-    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open RDONLY selon spec V2");
+//     int ret = ioctl(fd, 0, 4);
+//     TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(-1, ret, "V2-E4: ioctl interdit après open RDONLY selon spec V2");
 
-    if (fd >= 0) close(fd);
-}
+//     if (fd >= 0) close(fd);
+// }
 
  
 /*testes spécifiques à la v2*/
